@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>จัดการเมนู & รูปภาพ — หลังบ้านสมุดเมนูออนไลน์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+:root {
+  --bg: #faf7f2;
+  --surface: #ffffff;
+  --surface-soft: #f5efe6;
+  --text: #2c241e;
+  --text-muted: #7c6f64;
+  --primary: #d95d24;
+  --primary-dark: #b84714;
+  --primary-light: #fff0e8;
+  --accent: #2d8a56;
+  --accent-light: #e8f7ee;
+  --blue: #2563eb;
+  --blue-light: #eff6ff;
+  --warn: #d97706;
+  --warn-light: #fffbeb;
+  --danger: #d63b3b;
+  --danger-light: #fef2f2;
+  --border: #e9e0d5;
+  --shadow-sm: 0 2px 8px rgba(44,36,30,0.06);
+  --shadow-md: 0 8px 24px rgba(44,36,30,0.10);
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding-bottom: 60px;
+}
+button, input, select, textarea { font-family: inherit; }
+
+/* ===== PIN Lock Screen ===== */
+.pin-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: linear-gradient(135deg, #faf7f2, #f2e8dc);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.pin-overlay.hidden { display: none; }
+.pin-card {
+  background: #fff; border: 1px solid var(--border); border-radius: 24px;
+  padding: 32px 26px; max-width: 380px; width: 100%;
+  box-shadow: var(--shadow-md); text-align: center;
+}
+.pin-logo {
+  width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary), #f28c38);
+  color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px rgba(217,93,36,0.28);
+}
+.pin-input {
+  width: 100%; padding: 13px 16px; font-size: 22px; letter-spacing: 8px;
+  text-align: center; border: 2px solid var(--border); border-radius: 14px;
+  outline: none; margin: 14px 0 12px; font-weight: 700;
+}
+.pin-input:focus { border-color: var(--primary); }
+.pin-err { color: var(--danger); font-size: 13px; min-height: 20px; margin-bottom: 8px; }
+
+/* ===== Top Header ===== */
+.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 18px;
+}
+.topbar-inner {
+  max-width: 1240px; margin: 0 auto;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-ico {
+  width: 42px; height: 42px; border-radius: 13px;
+  background: linear-gradient(135deg, var(--primary), #f28c38);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 21px; flex-shrink: 0; box-shadow: 0 4px 12px rgba(217,93,36,0.28);
+}
+.brand h1 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.2; }
+.brand small { font-size: 12px; color: var(--text-muted); }
+
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  border: 1.5px solid var(--border); background: #fff; color: var(--text);
+  border-radius: 11px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.15s; text-decoration: none;
+}
+.btn:hover { border-color: #d4c7b8; background: var(--surface-soft); }
+.btn:active { transform: scale(0.98); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), #e97233);
+  border-color: transparent; color: #fff;
+  box-shadow: 0 4px 12px rgba(217,93,36,0.24);
+}
+.btn-primary:hover { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: #fff; }
+.btn-green { background: var(--accent-light); border-color: #b7e4c7; color: var(--accent); }
+.btn-green.connected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-blue { background: var(--blue-light); border-color: #bfdbfe; color: var(--blue); }
+.btn-danger { background: var(--danger-light); border-color: #fecaca; color: var(--danger); }
+
+/* ===== Main Container ===== */
+.container { max-width: 1240px; margin: 0 auto; padding: 18px; }
+
+/* ===== Folder Connect Helper Banner ===== */
+.folder-banner {
+  background: linear-gradient(135deg, #fff8f2, #fff);
+  border: 1.5px solid #f4cfb8; border-radius: 16px;
+  padding: 14px 18px; margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.folder-banner.connected {
+  background: linear-gradient(135deg, #ecfdf3, #fff);
+  border-color: #a7f3d0;
+}
+.folder-banner-text { font-size: 13px; line-height: 1.55; flex: 1; min-width: 240px; }
+.folder-banner-text b { font-size: 14px; }
+
+/* ===== Stats Strip ===== */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;
+}
+@media (min-width: 720px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+.stat-card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: 14px;
+  padding: 12px 15px; cursor: pointer; transition: all 0.15s;
+}
+.stat-card:hover { border-color: var(--primary); }
+.stat-card.active { border-color: var(--primary); background: var(--primary-light); }
+.stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+.stat-val { font-size: 22px; font-weight: 700; margin-top: 2px; display: flex; align-items: baseline; gap: 6px; }
+.stat-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+.progress-bar {
+  height: 6px; background: var(--surface-soft); border-radius: 999px; overflow: hidden; margin-top: 8px;
+}
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #40b873); border-radius: 999px; transition: width 0.3s; }
+
+/* ===== Filter & Search Bar ===== */
+.controls-box {
+  background: #fff; border: 1px solid var(--border); border-radius: 16px;
+  padding: 12px 14px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+}
+.search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.search-wrap { position: relative; flex: 1; min-width: 220px; }
+.search-input {
+  width: 100%; padding: 9px 36px 9px 36px; border-radius: 11px;
+  border: 1.5px solid var(--border); background: var(--surface-soft);
+  font-size: 14px; outline: none;
+}
+.search-input:focus { border-color: var(--primary); background: #fff; }
+.search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); opacity: 0.6; }
+.search-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  border: none; background: #d6ccc0; color: #fff; width: 20px; height: 20px;
+  border-radius: 50%; cursor: pointer; font-size: 11px; display: none;
+}
+.filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  border: 1.5px solid var(--border); background: #fff; color: var(--text-muted);
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.chip.active { background: var(--text); color: #fff; border-color: var(--text); }
+.chip.warn-chip { border-color: #fde68a; background: var(--warn-light); color: var(--warn); }
+.chip.warn-chip.active { background: var(--warn); color: #fff; border-color: var(--warn); }
+
+.cat-tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; margin-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.cat-tab {
+  flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-soft);
+  color: var(--text-muted); padding: 6px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 500; cursor: pointer;
+}
+.cat-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+/* ===== Menu Cards Grid ===== */
+.cat-section { margin-bottom: 26px; }
+.cat-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid var(--border);
+}
+.cat-title { font-size: 18px; font-weight: 700; }
+.cat-meta { font-size: 12px; color: var(--text-muted); }
+
+.cards-grid {
+  display: grid; grid-template-columns: repeat(1, 1fr); gap: 14px;
+}
+@media (min-width: 520px) { .cards-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 840px) { .cards-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 1120px) { .cards-grid { grid-template-columns: repeat(4, 1fr); } }
+
+.card {
+  background: #fff; border: 1.5px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; box-shadow: var(--shadow-sm);
+  display: flex; flex-direction: column; transition: transform 0.15s, border-color 0.15s;
+}
+.card.drag-over { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(217,93,36,0.18); transform: scale(1.01); }
+.card.is-soldout { opacity: 0.72; }
+
+.thumb-box {
+  width: 100%; aspect-ratio: 4 / 3; background: var(--surface-soft);
+  position: relative; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-empty {
+  text-align: center; color: var(--text-muted); padding: 12px;
+}
+.thumb-empty-ico { font-size: 32px; opacity: 0.65; }
+.thumb-empty-txt { font-size: 12px; margin-top: 4px; font-weight: 500; }
+.thumb-hover {
+  position: absolute; inset: 0; background: rgba(44,36,30,0.52);
+  color: #fff; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  opacity: 0; transition: opacity 0.16s;
+}
+.thumb-box:hover .thumb-hover { opacity: 1; }
+
+.src-badge {
+  position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px; backdrop-filter: blur(4px);
+}
+.src-local { background: rgba(45,138,86,0.92); color: #fff; }
+.src-cloud { background: rgba(37,99,235,0.92); color: #fff; }
+.src-b64 { background: rgba(217,119,6,0.94); color: #fff; }
+
+.soldout-ribbon {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--danger); color: #fff; font-size: 10px; font-weight: 700;
+  padding: 3px 8px; border-radius: 999px;
+}
+
+.card-body { padding: 11px 12px 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.card-name { font-size: 14px; font-weight: 700; line-height: 1.3; }
+
+.price-row { display: flex; align-items: center; gap: 6px; }
+.price-prefix { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+.price-input {
+  width: 82px; padding: 5px 8px; border: 1.5px solid var(--border);
+  border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--text);
+  outline: none; background: var(--surface-soft);
+}
+.price-input:focus { border-color: var(--primary); background: #fff; }
+.price-saved { font-size: 11px; color: var(--accent); font-weight: 600; opacity: 0; transition: opacity 0.2s; }
+.price-saved.show { opacity: 1; }
+
+.card-actions {
+  display: flex; gap: 6px; margin-top: auto; padding-top: 4px;
+}
+.mini-btn {
+  flex: 1; border: 1px solid var(--border); background: #fff; color: var(--text);
+  border-radius: 9px; padding: 6px 8px; font-size: 12px; font-weight: 600;
+  cursor: pointer; text-align: center;
+}
+.mini-btn:hover { background: var(--surface-soft); }
+.mini-btn.sold-on { background: var(--danger-light); border-color: #fecaca; color: var(--danger); }
+.mini-btn.edit-btn { background: var(--primary-light); border-color: #f6c9b2; color: var(--primary-dark); }
+
+/* ===== Modals ===== */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(25,20,16,0.58); backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center; padding: 14px;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: #fff; width: 100%; max-width: 580px; max-height: 92vh;
+  border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+}
+.modal-head {
+  background: linear-gradient(135deg, var(--primary), #f28c38); color: #fff;
+  padding: 15px 20px; display: flex; align-items: center; justify-content: space-between;
+}
+.modal-head.dark { background: linear-gradient(135deg, #2c3e50, #34495e); }
+.modal-title { font-size: 17px; font-weight: 700; }
+.modal-close {
+  width: 32px; height: 32px; border-radius: 50%; border: none;
+  background: rgba(255,255,255,0.22); color: #fff; font-size: 16px; cursor: pointer;
+}
+.modal-body { padding: 18px 20px; overflow-y: auto; flex: 1; }
+.modal-foot {
+  padding: 14px 20px; border-top: 1px solid var(--border); background: #fff;
+  display: flex; justify-content: flex-end; gap: 10px;
+}
+
+.dropzone {
+  border: 2px dashed #dfb89e; background: #fffaf5; border-radius: 16px;
+  padding: 18px; text-align: center; cursor: pointer; transition: all 0.15s;
+}
+.dropzone:hover, .dropzone.drag-over { border-color: var(--primary); background: var(--primary-light); }
+.preview-stage {
+  display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;
+}
+.preview-img {
+  width: 144px; height: 108px; border-radius: 12px; object-fit: cover;
+  border: 1px solid var(--border); background: var(--surface-soft); flex-shrink: 0;
+}
+.mode-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+.mode-tab {
+  flex: 1; min-width: 130px; border: 1.5px solid var(--border); background: #fff;
+  border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600;
+  cursor: pointer; text-align: center;
+}
+.mode-tab.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+
+.field-label { font-size: 13px; font-weight: 600; margin-bottom: 5px; display: block; }
+.text-input {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+  border-radius: 10px; font-size: 13px; outline: none;
+}
+.text-input:focus { border-color: var(--primary); }
+
+.opt-card {
+  border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+  background: #fafafa; margin-bottom: 8px;
+}
+.help-box {
+  background: var(--blue-light); border: 1px solid #bfdbfe; color: #1e3a8a;
+  border-radius: 12px; padding: 10px 12px; font-size: 12px; line-height: 1.6;
+}
+
+/* ===== Crop / Pan / Zoom Modal ===== */
+.crop-viewport-wrap {
+  width: 100%; max-width: 480px; margin: 0 auto 14px;
+  position: relative; border-radius: 14px; overflow: hidden;
+  background: #1a1613; box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+  aspect-ratio: 4 / 3; touch-action: none; user-select: none;
+  cursor: grab;
+}
+.crop-viewport-wrap:active { cursor: grabbing; }
+.crop-canvas { width: 100%; height: 100%; display: block; }
+.crop-grid-overlay {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+  border: 2px solid rgba(255,255,255,0.45);
+  border-radius: 14px;
+}
+.crop-controls {
+  max-width: 480px; margin: 0 auto;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.crop-slider {
+  flex: 1; min-width: 140px; accent-color: var(--primary); cursor: pointer; height: 6px;
+}
+.crop-zoom-badge {
+  min-width: 46px; text-align: center; font-size: 13px; font-weight: 700;
+  color: var(--primary-dark); background: var(--primary-light);
+  padding: 4px 8px; border-radius: 8px;
+}
+.recrop-pill {
+  position: absolute; bottom: 8px; right: 8px; z-index: 3;
+  background: rgba(44,36,30,0.82); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600;
+  cursor: pointer; backdrop-filter: blur(4px);
+}
+.recrop-pill:hover { background: var(--primary); border-color: var(--primary); }
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+  background: rgba(44,36,30,0.94); color: #fff; padding: 11px 20px;
+  border-radius: 999px; font-size: 13px; font-weight: 500;
+  z-index: 300; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  box-shadow: var(--shadow-md); max-width: 92vw; text-align: center;
+}
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="toast" class="toast"></div>
+
+<!-- Owner PIN Lock Overlay -->
+<div id="pinOverlay" class="pin-overlay">
+  <div class="pin-card">
+    <div class="pin-logo">🍽️</div>
+    <h2 style="margin:0 0 6px; font-size:20px;">จัดการเมนู & รูปภาพ</h2>
+    <div style="font-size:13px; color:var(--text-muted);">กรอกรหัสผ่านเจ้าของร้านเพื่อเข้าแก้ไขเมนูและรูปภาพ<br><span style="font-size:11px;">(รหัสเริ่มต้น: <b>1234</b> — เปลี่ยนได้ในหน้าตั้งค่า)</span></div>
+    <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="10" placeholder="••••" onkeydown="if(event.key==='Enter') checkPin()">
+    <div id="pinErr" class="pin-err"></div>
+    <button class="btn btn-primary" style="width:100%; justify-content:center; padding:12px; font-size:15px;" onclick="checkPin()">🔓 เข้าสู่ระบบจัดการ</button>
+  </div>
+</div>
+
+<!-- Top Bar -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-ico">🖼️</div>
+      <div>
+        <h1>หลังบ้านสมุดเมนูออนไลน์</h1>
+        <small>จัดการรูปภาพ • ราคา • ตัวเลือก • ของหมด (ซิงก์ Firebase ทันที)</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="connectFolderBtn" class="btn btn-green" onclick="connectImagesFolder()">📂 เชื่อมต่อโฟลเดอร์ images</button>
+      <a href="index.html?preview=1" target="_blank" class="btn btn-blue">👁️ ดูหน้าลูกค้า (Preview)</a>
+      <button class="btn" onclick="openSettingsModal()">⚙️ ตั้งค่า</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Folder Sync Banner -->
+  <div id="folderBanner" class="folder-banner">
+    <div class="folder-banner-text" id="folderBannerText">
+      <b>💡 เคล็ดลับลงรูป 500 เมนูไวสุดๆ (ฟรี + ไม่กินโควต้า Firebase):</b><br>
+      กดปุ่ม <b>"📂 เชื่อมต่อโฟลเดอร์ images"</b> แล้วเลือกโฟลเดอร์ <code>customer/images</code> ในเครื่องครั้งเดียว — จากนั้นแค่ <b>ลากรูปมาวางบนการ์ดเมนู</b> ระบบจะย่อเป็น <code>.webp</code> (~30 KB) เซฟลงโฟลเดอร์ให้อัตโนมัติ + บันทึกลิงก์เข้า Firebase ทันที เสร็จแล้วค่อย Push ขึ้น GitHub → Netlify ทีเดียว!
+    </div>
+    <button class="btn btn-primary" onclick="connectImagesFolder()">📂 เชื่อมต่อโฟลเดอร์เลย</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card active" id="statAll" onclick="setQuickFilter('all')">
+      <div class="stat-label">📋 เมนูทั้งหมด</div>
+      <div class="stat-val"><span id="cntAll">0</span> <span class="stat-sub">รายการ</span></div>
+    </div>
+    <div class="stat-card" id="statHasImg" onclick="setQuickFilter('has_img')">
+      <div class="stat-label">🖼️ ใส่รูปแล้ว</div>
+      <div class="stat-val" style="color:var(--accent);"><span id="cntHasImg">0</span> <span class="stat-sub" id="pctHasImg">0%</span></div>
+      <div class="progress-bar"><div class="progress-fill" id="imgProgressFill" style="width:0%"></div></div>
+    </div>
+    <div class="stat-card" id="statNoImg" onclick="setQuickFilter('no_img')">
+      <div class="stat-label">📷 ยังไม่มีรูป</div>
+      <div class="stat-val" style="color:var(--primary);"><span id="cntNoImg">0</span> <span class="stat-sub">รายการ</span></div>
+    </div>
+    <div class="stat-card" id="statSoldOut" onclick="setQuickFilter('sold_out')">
+      <div class="stat-label">🚫 หมดชั่วคราว</div>
+      <div class="stat-val" style="color:var(--danger);"><span id="cntSoldOut">0</span> <span class="stat-sub">รายการ</span></div>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="controls-box">
+    <div class="search-row">
+      <div class="search-wrap">
+        <span class="search-ico">🔍</span>
+        <input id="searchInput" class="search-input" type="text" placeholder="ค้นหาชื่อเมนู..." oninput="onSearch()">
+        <button id="searchClear" class="search-clear" onclick="clearSearch()">✕</button>
+      </div>
+      <div class="filter-chips">
+        <button class="chip active" id="chip-all" onclick="setQuickFilter('all')">ทั้งหมด</button>
+        <button class="chip" id="chip-no_img" onclick="setQuickFilter('no_img')">📷 ยังไม่มีรูป</button>
+        <button class="chip" id="chip-has_img" onclick="setQuickFilter('has_img')">✅ มีรูปแล้ว</button>
+        <button class="chip" id="chip-sold_out" onclick="setQuickFilter('sold_out')">🚫 หมดชั่วคราว</button>
+        <button class="chip warn-chip" id="chip-b64" style="display:none;" onclick="setQuickFilter('b64')">⚠️ ค้างใน Firebase (<span id="cntB64">0</span>)</button>
+      </div>
+    </div>
+    <div class="cat-tabs" id="catTabs"></div>
+  </div>
+
+  <!-- Menu List -->
+  <div id="menuListWrap">
+    <p style="text-align:center; color:var(--text-muted); padding:40px 0;">⏳ กำลังโหลดรายการอาหารจาก Firebase...</p>
+  </div>
+</main>
+
+<!-- Item Edit Modal (Image + Price + Options) -->
+<div id="editModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title">🖼️ แก้ไขเมนู: <span id="emItemName"></span></div>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Image Mode Tabs -->
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="modeTab-folder" onclick="setUploadMode('folder')">📁 โฟลเดอร์เว็บ (Netlify)</button>
+        <button class="mode-tab" id="modeTab-cloudinary" onclick="setUploadMode('cloudinary')">☁️ อัปขึ้น Cloudinary</button>
+        <button class="mode-tab" id="modeTab-url" onclick="setUploadMode('url')">🔗 วางลิงก์รูป URL</button>
+      </div>
+
+      <!-- Preview + Dropzone -->
+      <div class="preview-stage">
+        <img id="emPreviewImg" class="preview-img" src="" alt="" style="display:none;">
+        <div id="emPreviewEmpty" class="preview-img" style="display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:32px;">🍲</div>
+        <div style="flex:1; min-width:200px;">
+          <div id="emCompressionInfo" style="font-size:12px; color:var(--accent); font-weight:600; margin-bottom:6px;"></div>
+          <div id="emTargetPathInfo" style="font-size:12px; color:var(--text-muted); word-break:break-all; margin-bottom:8px;"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn btn-primary" style="padding:7px 12px; font-size:12px;">
+              📤 เลือกรูปจากเครื่อง
+              <input id="emFileInput" type="file" accept="image/*" style="display:none;" onchange="handleModalFileSelect(event)">
+            </label>
+            <button class="btn btn-danger" style="padding:7px 12px; font-size:12px;" onclick="clearModalImage()">🗑️ ลบรูป</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="emDropzone" class="dropzone" onclick="document.getElementById('emFileInput').click()">
+        📥 <b>ลากไฟล์รูปมาวางตรงนี้</b> หรือคลิกเพื่อเลือกรูป<br>
+        <span style="font-size:11px; color:var(--text-muted);">ระบบจะย่อขนาดเป็น 600×450 WebP (~25-45 KB) ให้ลูกค้าโหลดไวสุดๆ อัตโนมัติ</span>
+      </div>
+
+      <div id="emUrlBox" style="display:none; margin-top:12px;">
+        <label class="field-label">ลิงก์รูปภาพ (URL หรือ Path เช่น <code>images/ชื่อเมนู.webp</code>)</label>
+        <input id="emUrlInput" class="text-input" type="text" placeholder="https://... หรือ images/pla-nuea-on.webp" oninput="onModalUrlInput()">
+      </div>
+
+      <div id="emCloudHint" class="help-box" style="display:none; margin-top:10px;"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:18px 0;">
+
+      <!-- Customer Display Name & Description (Alias) -->
+      <div style="background:#fff8f2; border:1px solid #f6c9b2; border-radius:12px; padding:12px 14px; margin-bottom:16px;">
+        <div style="font-weight:700; font-size:13.5px; color:#b84714; margin-bottom:6px;">🏷️ ชื่อและคำอธิบายที่แสดงให้ลูกค้าเห็น (ไม่กระทบชื่อในครัว)</div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+          เว้นว่างไว้ = ใช้ชื่อจริงเหมือนในร้าน • ถ้ากรอก เช่น <b>แกงป่าปลานิล ใส่หน่อไม้ดอง</b> ลูกค้าจะเห็นชื่อนี้ แต่พอกดสั่งจะส่งเข้าครัวเป็นชื่อจริง (เช่น <b>แสงโสม</b>) เหมือนเดิม 100%
+        </div>
+        <label class="field-label">ชื่อที่ลูกค้าเห็น (Display Name)</label>
+        <input id="emDisplayNameInput" class="text-input" type="text" placeholder="เช่น อ่อมกบ (กบสับละเอียด) หรือ แกงป่าปลานิล ใส่หน่อไม้ดอง" style="margin-bottom:8px;">
+        <label class="field-label">คำอธิบายสั้นๆ ใต้ชื่อเมนู (ไม่บังคับ)</label>
+        <input id="emDescInput" class="text-input" type="text" maxlength="120" placeholder="เช่น กบสับละเอียด หอมผักชีลาว รสจัดจ้าน">
+      </div>
+
+      <!-- Price + SoldOut -->
+      <div style="display:flex; gap:14px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px;">
+        <div style="flex:1; min-width:140px;">
+          <label class="field-label">💰 ราคาขาย (บาท)</label>
+          <input id="emPriceInput" class="text-input" type="number" min="0" step="1" placeholder="เว้นว่าง = ราคาหน้าร้าน">
+        </div>
+        <div>
+          <label class="field-label">สถานะสินค้า</label>
+          <button id="emSoldOutBtn" type="button" class="btn" onclick="toggleModalSoldOut()">✅ พร้อมขาย</button>
+        </div>
+      </div>
+
+      <!-- Options Editor -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="font-weight:700; font-size:14px;">🎛️ ตัวเลือกเสริม (ให้ลูกค้าจิ้มเลือก)</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="addOptPreset('spice')">+ 🌶️ ความเผ็ด</button>
+          <button type="button" class="btn" style="padding:5px 9px; font-size:11px;" onclick="addOptPreset('addon')">+ พิเศษ/ไข่</button>
+          <button type="button" class="btn btn-blue" style="padding:5px 10px; font-size:11px;" onclick="addEmptyOpt()">+ เพิ่มกลุ่ม</button>
+          <button type="button" class="btn" style="padding:5px 10px; font-size:11px; background:#f2f7ff; border-color:#c9d8f0; color:#1d5bbf;" onclick="copyModalOptionsToCategory()" title="นำตัวเลือกชุดนี้ไปใส่ให้ทุกเมนูในหมวดเดียวกัน">📋 ใช้กับทั้งหมวดนี้</button>
+        </div>
+      </div>
+      <div id="emOptionsList"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeEditModal()">ยกเลิก</button>
+      <button id="emSaveBtn" class="btn btn-primary" onclick="saveEditModal()">💾 บันทึกข้อมูล</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal" style="max-width:620px;">
+    <div class="modal-head dark">
+      <div class="modal-title">⚙️ ตั้งค่าร้าน, ป้ายประกาศ & หลังบ้าน</div>
+      <button class="modal-close" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- 1. Store Branding & Top Banner -->
+      <div style="margin-bottom:18px;">
+        <div style="font-weight:700; font-size:14.5px; margin-bottom:10px;">🏪 ชื่อร้าน & แถบข้อความหน้าร้าน (หน้าลูกค้า)</div>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input id="setShopEmoji" class="text-input" style="width:58px; text-align:center; font-size:20px; padding:6px;" type="text" maxlength="4" placeholder="🍽️" title="ไอคอนร้าน">
+          <input id="setShopName" class="text-input" style="flex:1;" type="text" placeholder="ชื่อร้าน เช่น ร้านอาหารแวะต๊ะ">
+        </div>
+        <label class="field-label">แถบข้อความประกาศด้านบนหน้าเมนู (เว้นว่าง = ไม่แสดง)</label>
+        <input id="setBannerText" class="text-input" type="text" maxlength="160" placeholder="เช่น ยินดีต้อนรับครับ • ช่วงคนเยอะอาจรออาหาร 15-20 นาที ขอบคุณครับ">
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+
+      <!-- 2. Multi-Slide Welcome Popup -->
+      <div style="margin-bottom:18px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div style="font-weight:700; font-size:14.5px;">📣 ป้ายประกาศต้อนรับ (Popup สไลด์ตอนสแกนเข้าเว็บ)</div>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer; background:var(--surface-soft); padding:5px 10px; border-radius:999px;">
+            <input id="setWelcomeEnabled" type="checkbox" checked> เปิดใช้งาน Popup
+          </label>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px; line-height:1.45;">
+          เด้งครั้งเดียวต่อรอบการเปิดโต๊ะ (ไม่รบกวนลูกค้าซ้ำ) • เพิ่มได้หลายแผ่น เช่น โปรโมชั่น, วันหยุดร้าน, ขั้นตอนการสั่ง • แนะนำรูปแนวตั้ง <b>1080×1350 (4:5)</b> หรือจัตุรัส <b>1080×1080 (1:1)</b>
+        </div>
+        <div id="setSlidesList" style="display:flex; flex-direction:column; gap:10px; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button type="button" class="btn" style="font-size:12px; padding:6px 12px;" onclick="addWelcomeSlideDraft('promo')">+ แผ่นโปรโมชั่น (รูป)</button>
+          <button type="button" class="btn" style="font-size:12px; padding:6px 12px;" onclick="addWelcomeSlideDraft('holiday')">+ แผ่นแจ้งวันหยุด</button>
+          <button type="button" class="btn" style="font-size:12px; padding:6px 12px;" onclick="addWelcomeSlideDraft('notice')">+ แผ่นประกาศ/ขั้นตอน</button>
+        </div>
+
+        <div style="background:#fff8eb; border:1px solid #f5d89a; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; cursor:pointer;">
+            <input id="setShowRecSlide" type="checkbox" checked>
+            <span>⭐ แสดงแผ่น "เมนูแนะนำ / ขายดี" เป็นแผ่นสุดท้าย (ดึงจากเมนูที่ติดดาว ⭐ อัตโนมัติ และกดสั่งได้ทันที)</span>
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="saveStoreAndWelcomeConfig()">💾 บันทึกข้อมูลร้าน & ป้ายประกาศ</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+
+      <div style="margin-bottom:18px;">
+        <div style="font-weight:700; font-size:14px; margin-bottom:8px;">🔐 รหัสผ่านเจ้าของร้าน (PIN)</div>
+        <div style="display:flex; gap:8px;">
+          <input id="setPinInput" class="text-input" type="text" maxlength="10" placeholder="เช่น 1234">
+          <button class="btn btn-primary" onclick="saveAdminPin()">บันทึก PIN</button>
+        </div>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">ใช้ป้องกันลูกค้าทั่วไปไม่ให้เข้ามาแก้ราคาหรือรูปภาพ</div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+
+      <div style="margin-bottom:18px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <div style="font-weight:700; font-size:14px;">🔔 ตั้งค่าปุ่ม "เรียกพนักงาน" (หน้าลูกค้า)</div>
+          <button type="button" class="btn" style="padding:5px 10px; font-size:12px;" onclick="addServiceBtnDraft()">+ เพิ่มปุ่ม</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;">เพิ่ม/ลบ หรือแก้ไขปุ่มที่ลูกค้ากดเรียกพนักงานได้ตามต้องการ (เช่น ขอพริกน้ำปลา, ขอถ้วยแบ่ง, เก็บโต๊ะ)</div>
+        <div id="setServiceBtnsList" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="saveServiceButtonsConfig()">💾 บันทึกปุ่มเรียกพนักงาน</button>
+          <button type="button" class="btn" onclick="resetServiceButtonsDefault()">↺ คืนค่าเริ่มต้น</button>
+        </div>
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+
+      <div>
+        <div style="font-weight:700; font-size:14px; margin-bottom:6px;">☁️ ตั้งค่า Cloudinary (ไม่บังคับ — เผื่ออยากอัปรูปจากมือถือ)</div>
+        <div class="help-box" style="margin-bottom:10px;">
+          ถ้าใช้โฟลเดอร์ <code>customer/images</code> บน GitHub + Netlify อยู่แล้ว <b>ไม่ต้องตั้งค่าส่วนนี้ก็ได้ครับ</b><br>
+          แต่ถ้าอยากกดอัปรูปจากมือถือแล้วขึ้นเว็บทันที ให้สมัครฟรีที่ <b>cloudinary.com</b> → ไปที่ Settings → Upload → Add upload preset (เลือก Signing Mode เป็น <b>Unsigned</b>) แล้วเอาค่ามากรอกด้านล่าง:
+        </div>
+        <label class="field-label">Cloud Name</label>
+        <input id="setCloudName" class="text-input" type="text" placeholder="เช่น dxyz12345" style="margin-bottom:10px;">
+        <label class="field-label">Unsigned Upload Preset</label>
+        <input id="setCloudPreset" class="text-input" type="text" placeholder="เช่น menu_unsigned" style="margin-bottom:10px;">
+        <button class="btn btn-blue" onclick="saveCloudinarySettings()">💾 บันทึกค่า Cloudinary</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeSettingsModal()">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sub-Group Modal (จับกลุ่มย่อยเฉพาะบางเมนูในหมวด) -->
+<div id="subGroupModalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeSubGroupModal()">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head dark">
+      <div class="modal-title">🧩 จับกลุ่มย่อยในหมวด: <span id="sgCatTitle"></span></div>
+      <button class="modal-close" onclick="closeSubGroupModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:12px; line-height:1.5;">
+        จับเมนูที่คล้ายกัน (เช่น <b>ตำกุ้งสด + ตำกุ้งสุก</b>) มารวมเป็นการ์ดเดียวกันบนหน้าลูกค้า ใช้รูปเดียวร่วมกัน แต่ตอนสั่งยังคงส่งเข้าครัวเป็นชื่อเมนูจริงเหมือนเดิม 100%
+      </div>
+      <label class="field-label">ชื่อการ์ดที่จะแสดงให้ลูกค้าเห็น *</label>
+      <input id="sgTitleInput" class="text-input" type="text" placeholder="เช่น ตำกุ้ง (สด / สุก)" style="margin-bottom:12px;">
+      <label class="field-label">ติ๊กเลือกเมนูที่จะจับมารวมกัน (อย่างน้อย 2 เมนู)</label>
+      <div id="sgItemsChecklist" style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto; padding:8px; background:var(--surface-soft); border-radius:10px; border:1px solid var(--border);"></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn" onclick="closeSubGroupModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" onclick="saveSubGroupModal()">💾 บันทึกกลุ่มย่อย</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hidden quick file input for clicking card thumbnail -->
+<input id="quickCardFileInput" type="file" accept="image/*" style="display:none;">
+
+<!-- Interactive 4:3 Crop / Pan / Zoom Modal -->
+<div id="cropModalBackdrop" class="modal-backdrop" style="z-index:150;" onclick="if(event.target===this) closeCropModal()">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <div class="modal-title">✂️ จัดตำแหน่ง & ซูมรูป: <span id="cropItemName"></span></div>
+      <button class="modal-close" onclick="closeCropModal()">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center;">
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        🖱️ <b>ลากรูป</b> เพื่อเลื่อนตำแหน่งให้จานอาหารอยู่กลางกรอบ • <b>เลื่อนลูกกลิ้งเมาส์หรือแถบด้านล่าง</b> เพื่อซูมเข้า-ออก
+      </div>
+      <div id="cropViewportWrap" class="crop-viewport-wrap">
+        <canvas id="cropCanvas" class="crop-canvas" width="600" height="450"></canvas>
+        <div class="crop-grid-overlay"></div>
+      </div>
+      <div class="crop-controls">
+        <button type="button" class="btn" style="padding:6px 11px;" onclick="stepCropZoom(-0.15)" title="ซูมออก">➖</button>
+        <input id="cropZoomSlider" class="crop-slider" type="range" min="1" max="3" step="0.02" value="1" oninput="setCropZoom(this.value)">
+        <button type="button" class="btn" style="padding:6px 11px;" onclick="stepCropZoom(0.15)" title="ซูมเข้า">➕</button>
+        <span id="cropZoomBadge" class="crop-zoom-badge">1.0x</span>
+        <button type="button" class="btn" style="padding:6px 10px; font-size:12px;" onclick="resetCropTransform()">🔄 จัดกลาง</button>
+      </div>
+      <div id="cropSizeHint" style="font-size:12px; color:var(--accent); font-weight:600; margin-top:10px;"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeCropModal()">ยกเลิก</button>
+      <button id="cropConfirmBtn" class="btn btn-primary" onclick="confirmCropAndApply()">✅ ใช้มุมนี้ & บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDskwJlUNbr3zkKnyY_-n582PdoCrts2AE",
+  authDomain: "supertest01-55ac2.firebaseapp.com",
+  databaseURL: "https://supertest01-55ac2-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "supertest01-55ac2",
+  storageBucket: "supertest01-55ac2.firebasestorage.app",
+  messagingSenderId: "846236839338",
+  appId: "1:846236839338:web:260ca9b6af72c69837cfd3"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const BASE_PATH = "racing_order_app/";
+
+// State
+let adminPin = '1234';
+let menuCategories = {};
+let menuPrices = {};
+let menuImages = {};
+let menuOptions = {};
+let catGroupsMap = {};
+let menuDisplayMeta = {};
+let subGroupsMap = {};
+let hiddenItemsMap = {};
+let recommendedMap = {};
+let storeConfig = {};
+let catDisplayNames = {};
+let soldOutMap = {};
+
+let activeCat = '__ALL__';
+let quickFilter = 'all';
+let searchQuery = '';
+
+// Connected local folder handle (File System Access API on Chrome/Edge)
+let imagesDirHandle = null;
+let localPreviewBlobUrls = {}; // filename -> blob: URL for instant preview before git push
+
+// Edit modal state
+let editingItem = null;
+let uploadMode = 'folder'; // 'folder' | 'cloudinary' | 'url'
+let modalPendingBlob = null;
+let modalPendingFilename = '';
+let modalPendingUrl = '';
+let modalSoldOut = false;
+let modalOptsDraft = [];
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function localStamp(d) {
+  d = d || new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' +
+    pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()) + '.' +
+    String(d.getMilliseconds()).padStart(3, '0');
+}
+function fbKeySafe(s) {
+  return String(s == null ? '' : s).replace(/[.#$\/\[\]]/g, '_').trim();
+}
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escJs(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+function safeImageFilename(itemName) {
+  const clean = String(itemName || 'menu')
+    .replace(/[\\\/:*?"<>|#%&?]+/g, '')
+    .replace(/\s+/g, '-')
+    .trim();
+  return (clean || 'menu') + '.webp';
+}
+function resolveAdminImgSrc(rawUrl) {
+  if (!rawUrl) return '';
+  const u = String(rawUrl).trim();
+  // If we just saved this file to local connected folder, show blob preview immediately
+  if (u.startsWith('images/')) {
+    const fname = u.slice(7);
+    if (localPreviewBlobUrls[fname]) return localPreviewBlobUrls[fname];
+    return encodeURI(u);
+  }
+  if (/^(data:|https?:|blob:|\/)/i.test(u)) return u;
+  return encodeURI(u);
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ===== PIN Auth =====
+function initPinAuth() {
+  db.ref(BASE_PATH + 'customerAdminConfig/pin').on('value', snap => {
+    const v = snap.val();
+    adminPin = v ? String(v) : '1234';
+  });
+  if (sessionStorage.getItem('cust_admin_unlocked') === '1') {
+    document.getElementById('pinOverlay').classList.add('hidden');
+  } else {
+    setTimeout(() => document.getElementById('pinInput').focus(), 100);
+  }
+}
+
+function checkPin() {
+  const entered = document.getElementById('pinInput').value.trim();
+  if (entered === adminPin) {
+    sessionStorage.setItem('cust_admin_unlocked', '1');
+    document.getElementById('pinOverlay').classList.add('hidden');
+    document.getElementById('pinErr').textContent = '';
+    showToast('✅ เข้าสู่ระบบจัดการเมนูแล้ว');
+  } else {
+    document.getElementById('pinErr').textContent = 'รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้งครับ';
+    document.getElementById('pinInput').value = '';
+    document.getElementById('pinInput').focus();
+  }
+}
+
+// ===== File System Access API (Direct save to customer/images) =====
+async function connectImagesFolder() {
+  if (!window.showDirectoryPicker) {
+    alert('เบราว์เซอร์นี้ไม่รองรับการเชื่อมต่อโฟลเดอร์โดยตรง (รองรับบน Chrome / Edge บนคอมพิวเตอร์)\n\nแต่คุณยังสามารถกดเลือกรูปเพื่อให้ระบบย่อเป็น .webp แล้วดาวน์โหลดไปวางในโฟลเดอร์ customer/images ได้ตามปกติครับ');
+    return;
+  }
+  try {
+    imagesDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const btn = document.getElementById('connectFolderBtn');
+    btn.classList.add('connected');
+    btn.textContent = '✅ เชื่อมโฟลเดอร์: ' + imagesDirHandle.name;
+
+    const banner = document.getElementById('folderBanner');
+    banner.classList.add('connected');
+    document.getElementById('folderBannerText').innerHTML =
+      `<b>✅ เชื่อมต่อโฟลเดอร์ <code>${escHtml(imagesDirHandle.name)}</code> สำเร็จแล้ว!</b><br>` +
+      `ตอนนี้แค่ <b>ลากรูปมาวางบนการ์ดเมนูไหนก็ได้</b> (หรือคลิกที่รูป) ระบบจะย่อเป็น <code>.webp</code> + เซฟไฟล์ลงโฟลเดอร์นี้ + บันทึกเข้า Firebase ให้ทันที 1 คลิกครับ!`;
+
+    // Preload existing files in folder for instant local previews
+    let count = 0;
+    for await (const entry of imagesDirHandle.values()) {
+      if (entry.kind === 'file' && /\.(webp|jpg|jpeg|png)$/i.test(entry.name)) {
+        try {
+          const f = await entry.getFile();
+          localPreviewBlobUrls[entry.name] = URL.createObjectURL(f);
+          count++;
+        } catch (e) {}
+      }
+    }
+    showToast(`📂 เชื่อมโฟลเดอร์ "${imagesDirHandle.name}" แล้ว (พบรูปเดิม ${count} ไฟล์)`);
+    renderAll();
+  } catch (err) {
+    if (err.name !== 'AbortError') {
+      alert('ไม่สามารถเชื่อมต่อโฟลเดอร์ได้: ' + err.message);
+    }
+  }
+}
+
+// ===== WebP Compression Helper =====
+function compressImageToWebp(file, maxW = 600, maxH = 450, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('อ่านไฟล์รูปไม่สำเร็จ'));
+    reader.onload = ev => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ'));
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        const ratio = Math.min(maxW / w, maxH / h, 1);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob(blob => {
+          if (!blob) { reject(new Error('บีบอัดรูปไม่สำเร็จ')); return; }
+          resolve({
+            blob,
+            origKB: Math.round(file.size / 1024),
+            newKB: Math.max(1, Math.round(blob.size / 1024)),
+            width: w,
+            height: h
+          });
+        }, 'image/webp', quality);
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveBlobToFolderOrDownload(blob, filename) {
+  // Cache preview locally immediately
+  if (localPreviewBlobUrls[filename]) {
+    try { URL.revokeObjectURL(localPreviewBlobUrls[filename]); } catch (e) {}
+  }
+  localPreviewBlobUrls[filename] = URL.createObjectURL(blob);
+
+  if (imagesDirHandle) {
+    const fileHandle = await imagesDirHandle.getFileHandle(filename, { create: true });
+    const writable = await fileHandle.createWritable();
+    await writable.write(blob);
+    await writable.close();
+    return 'folder';
+  } else {
+    const a = document.createElement('a');
+    a.href = localPreviewBlobUrls[filename];
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return 'download';
+  }
+}
+
+async function uploadBlobToCloudinary(blob, filename) {
+  const cloudName = (localStorage.getItem('cust_cloudinary_name') || '').trim();
+  const preset = (localStorage.getItem('cust_cloudinary_preset') || '').trim();
+  if (!cloudName || !preset) {
+    throw new Error('กรุณาตั้งค่า Cloud Name และ Upload Preset ในปุ่ม "⚙️ ตั้งค่า" ก่อนครับ');
+  }
+  const fd = new FormData();
+  fd.append('file', blob, filename);
+  fd.append('upload_preset', preset);
+  const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+    method: 'POST',
+    body: fd
+  });
+  const data = await res.json();
+  if (!res.ok || !data.secure_url) {
+    throw new Error(data.error ? data.error.message : 'อัปโหลดขึ้น Cloudinary ไม่สำเร็จ');
+  }
+  return data.secure_url;
+}
+
+// ===== Quick 1-Step Drop / Upload on Card (Opens Cropper) =====
+function handleQuickImageUpload(itemName, file) {
+  if (!file || !file.type.startsWith('image/')) {
+    showToast('⚠️ กรุณาเลือกไฟล์รูปภาพครับ');
+    return;
+  }
+  openCropModalWithFile(itemName, file, async (blob, origKB, newKB) => {
+    const filename = safeImageFilename(itemName);
+    const key = fbKeySafe(itemName);
+    const cloudName = (localStorage.getItem('cust_cloudinary_name') || '').trim();
+    const cloudPreset = (localStorage.getItem('cust_cloudinary_preset') || '').trim();
+
+    let finalUrl = '';
+    let note = '';
+
+    if (imagesDirHandle) {
+      await saveBlobToFolderOrDownload(blob, filename);
+      finalUrl = 'images/' + filename;
+      note = `เซฟลงโฟลเดอร์แล้ว (${origKB ? origKB + 'KB → ' : ''}${newKB}KB)`;
+    } else if (cloudName && cloudPreset) {
+      finalUrl = await uploadBlobToCloudinary(blob, filename);
+      note = `อัปขึ้น Cloudinary แล้ว (${origKB ? origKB + 'KB → ' : ''}${newKB}KB)`;
+    } else {
+      await saveBlobToFolderOrDownload(blob, filename);
+      finalUrl = 'images/' + filename;
+      note = `ดาวน์โหลด ${filename} แล้ว (${newKB}KB) — วางใน customer/images`;
+    }
+
+    await db.ref(BASE_PATH + 'menuImages/' + key).set({
+      url: finalUrl,
+      updatedAt: localStamp()
+    });
+    showToast(`✅ "${itemName}" • ${note}`);
+  });
+}
+
+// ===== Interactive 4:3 Crop / Pan / Zoom Engine =====
+let cropState = {
+  itemName: '',
+  img: null,
+  origKB: 0,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  dragging: false,
+  startX: 0,
+  startY: 0,
+  startPanX: 0,
+  startPanY: 0,
+  onConfirm: null
+};
+
+function openCropModalWithFile(itemName, file, onConfirm) {
+  const reader = new FileReader();
+  reader.onerror = () => alert('อ่านไฟล์รูปไม่สำเร็จ');
+  reader.onload = ev => {
+    openCropModalWithSrc(itemName, ev.target.result, Math.round(file.size / 1024), onConfirm);
+  };
+  reader.readAsDataURL(file);
+}
+
+function openCropModalWithSrc(itemName, src, origKB, onConfirm) {
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onerror = () => alert('โหลดรูปไม่สำเร็จ — กรุณาเลือกไฟล์รูปจากเครื่องใหม่อีกครั้งครับ');
+  img.onload = () => {
+    cropState.itemName = itemName;
+    cropState.img = img;
+    cropState.origKB = origKB || 0;
+    cropState.zoom = 1;
+    cropState.panX = 0;
+    cropState.panY = 0;
+    cropState.onConfirm = onConfirm;
+
+    document.getElementById('cropItemName').textContent = itemName;
+    document.getElementById('cropZoomSlider').value = '1';
+    document.getElementById('cropZoomBadge').textContent = '1.0x';
+    document.getElementById('cropSizeHint').textContent =
+      `ขนาดต้นฉบับ: ${img.width}×${img.height} px • บันทึกเป็น 600×450 WebP อัตโนมัติ`;
+    document.getElementById('cropModalBackdrop').classList.add('open');
+    drawCropCanvas();
+  };
+  img.src = src;
+}
+
+function openRecropForExisting(itemName) {
+  const info = getImgInfo(itemName);
+  const src = resolveAdminImgSrc(info.url);
+  if (!src) {
+    triggerQuickCardUpload(itemName);
+    return;
+  }
+  openCropModalWithSrc(itemName, src, 0, async (blob, _, newKB) => {
+    const filename = safeImageFilename(itemName);
+    const key = fbKeySafe(itemName);
+    const cloudName = (localStorage.getItem('cust_cloudinary_name') || '').trim();
+    const cloudPreset = (localStorage.getItem('cust_cloudinary_preset') || '').trim();
+
+    let finalUrl = '';
+    if (imagesDirHandle) {
+      await saveBlobToFolderOrDownload(blob, filename);
+      finalUrl = 'images/' + filename;
+    } else if (cloudName && cloudPreset && info.isCloud) {
+      finalUrl = await uploadBlobToCloudinary(blob, filename);
+    } else {
+      await saveBlobToFolderOrDownload(blob, filename);
+      finalUrl = 'images/' + filename;
+    }
+    await db.ref(BASE_PATH + 'menuImages/' + key).set({
+      url: finalUrl,
+      updatedAt: localStamp()
+    });
+    showToast(`✅ จัดมุมรูป "${itemName}" ใหม่แล้ว (${newKB}KB)`);
+  });
+}
+
+function closeCropModal() {
+  document.getElementById('cropModalBackdrop').classList.remove('open');
+  cropState.img = null;
+  cropState.onConfirm = null;
+}
+
+function clampCropPan() {
+  const img = cropState.img;
+  if (!img) return;
+  const W = 600, H = 450;
+  const baseScale = Math.max(W / img.width, H / img.height);
+  const drawW = img.width * baseScale * cropState.zoom;
+  const drawH = img.height * baseScale * cropState.zoom;
+  const maxPanX = Math.max(0, (drawW - W) / 2);
+  const maxPanY = Math.max(0, (drawH - H) / 2);
+  cropState.panX = Math.max(-maxPanX, Math.min(maxPanX, cropState.panX));
+  cropState.panY = Math.max(-maxPanY, Math.min(maxPanY, cropState.panY));
+}
+
+function drawCropCanvas() {
+  const canvas = document.getElementById('cropCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const img = cropState.img;
+  if (!img) return;
+
+  clampCropPan();
+  const baseScale = Math.max(W / img.width, H / img.height);
+  const drawW = img.width * baseScale * cropState.zoom;
+  const drawH = img.height * baseScale * cropState.zoom;
+  const dx = (W - drawW) / 2 + cropState.panX;
+  const dy = (H - drawH) / 2 + cropState.panY;
+
+  ctx.fillStyle = '#1a1613';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+}
+
+function setCropZoom(val) {
+  cropState.zoom = Math.max(1, Math.min(3, Number(val) || 1));
+  document.getElementById('cropZoomSlider').value = cropState.zoom.toFixed(2);
+  document.getElementById('cropZoomBadge').textContent = cropState.zoom.toFixed(1) + 'x';
+  drawCropCanvas();
+}
+
+function stepCropZoom(delta) {
+  setCropZoom(cropState.zoom + delta);
+}
+
+function resetCropTransform() {
+  cropState.zoom = 1;
+  cropState.panX = 0;
+  cropState.panY = 0;
+  document.getElementById('cropZoomSlider').value = '1';
+  document.getElementById('cropZoomBadge').textContent = '1.0x';
+  drawCropCanvas();
+}
+
+(function bindCropPointerEvents() {
+  const wrap = document.getElementById('cropViewportWrap');
+  const getScaleFactor = () => {
+    const rect = wrap.getBoundingClientRect();
+    return rect.width > 0 ? (600 / rect.width) : 1;
+  };
+  wrap.addEventListener('pointerdown', e => {
+    if (!cropState.img) return;
+    cropState.dragging = true;
+    cropState.startX = e.clientX;
+    cropState.startY = e.clientY;
+    cropState.startPanX = cropState.panX;
+    cropState.startPanY = cropState.panY;
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove', e => {
+    if (!cropState.dragging) return;
+    const sf = getScaleFactor();
+    cropState.panX = cropState.startPanX + (e.clientX - cropState.startX) * sf;
+    cropState.panY = cropState.startPanY + (e.clientY - cropState.startY) * sf;
+    drawCropCanvas();
+  });
+  const endDrag = () => { cropState.dragging = false; };
+  wrap.addEventListener('pointerup', endDrag);
+  wrap.addEventListener('pointercancel', endDrag);
+  wrap.addEventListener('wheel', e => {
+    if (!cropState.img) return;
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.12 : -0.12;
+    setCropZoom(cropState.zoom + delta);
+  }, { passive: false });
+})();
+
+function confirmCropAndApply() {
+  if (!cropState.img || !cropState.onConfirm) return;
+  const btn = document.getElementById('cropConfirmBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังบันทึก...';
+
+  const canvas = document.getElementById('cropCanvas');
+  drawCropCanvas();
+  try {
+    canvas.toBlob(async blob => {
+      try {
+        if (!blob) throw new Error('บีบอัดรูปไม่สำเร็จ');
+        const newKB = Math.max(1, Math.round(blob.size / 1024));
+        const cb = cropState.onConfirm;
+        const origKB = cropState.origKB;
+        await cb(blob, origKB, newKB);
+        closeCropModal();
+      } catch (err) {
+        alert('บันทึกไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✅ ใช้มุมนี้ & บันทึก';
+      }
+    }, 'image/webp', 0.80);
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = '✅ ใช้มุมนี้ & บันทึก';
+    alert('เบราว์เซอร์บล็อกการแก้ไขรูปเดิมจากโหมด file://\nกรุณากดปุ่ม "📂 เชื่อมต่อโฟลเดอร์ images" ด้านบนก่อน หรือเลือกรูปต้นฉบับใหม่ครับ');
+  }
+}
+
+// ===== Firebase Listeners =====
+function initFirebase() {
+  db.ref(BASE_PATH + 'menuConfig').on('value', snap => {
+    const raw = snap.val() || {};
+    const next = {};
+    const order = raw.catOrder || Object.keys(raw.cats || {});
+    order.forEach(cat => {
+      if (raw.cats && raw.cats[cat]) {
+        next[cat] = Object.values(raw.cats[cat].items || {});
+      }
+    });
+    menuCategories = next;
+    renderAll();
+  });
+  db.ref(BASE_PATH + 'menuPrices').on('value', snap => { menuPrices = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'menuImages').on('value', snap => { menuImages = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'menuOptions').on('value', snap => { menuOptions = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'soldOutItems').on('value', snap => { soldOutMap = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'customerCatGroups').on('value', snap => { catGroupsMap = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'menuDisplayMeta').on('value', snap => { menuDisplayMeta = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'customerSubGroups').on('value', snap => { subGroupsMap = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'customerHiddenItems').on('value', snap => { hiddenItemsMap = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'customerRecommendedItems').on('value', snap => { recommendedMap = snap.val() || {}; renderAll(); });
+  db.ref(BASE_PATH + 'customerStoreConfig').on('value', snap => { storeConfig = snap.val() || {}; });
+  db.ref(BASE_PATH + 'customerCatDisplayNames').on('value', snap => { catDisplayNames = snap.val() || {}; renderAll(); });
+}
+
+// ===== Helpers & Rendering =====
+function getAllItemsFlat() {
+  const list = [];
+  Object.entries(menuCategories).forEach(([cat, items]) => {
+    (items || []).forEach(name => list.push({ cat, name }));
+  });
+  return list;
+}
+
+function getImgInfo(itemName) {
+  const key = fbKeySafe(itemName);
+  const obj = menuImages[key] || menuImages[itemName];
+  const url = obj && obj.url ? String(obj.url).trim() : '';
+  const isB64 = url.startsWith('data:image/');
+  const isCloud = /^https?:\/\//i.test(url);
+  const isLocal = !!url && !isB64 && !isCloud;
+  return { url, isB64, isCloud, isLocal };
+}
+
+function getEffectiveCoverItem(cat) {
+  const catKey = fbKeySafe(cat);
+  const cfg = catGroupsMap[catKey] || {};
+  const items = menuCategories[cat] || [];
+  if (cfg.coverItem && items.includes(cfg.coverItem) && getImgInfo(cfg.coverItem).url) {
+    return cfg.coverItem;
+  }
+  const firstWithImg = items.find(name => !!getImgInfo(name).url);
+  return firstWithImg || '';
+}
+
+function getSubGroupsForCat(cat) {
+  return Object.entries(subGroupsMap || {})
+    .filter(([_, g]) => g && g.cat === cat && Array.isArray(g.items) && g.items.length >= 2)
+    .map(([id, g]) => ({ id, ...g }));
+}
+
+function getSubGroupForItem(cat, itemName) {
+  const groups = getSubGroupsForCat(cat);
+  return groups.find(g => g.items.includes(itemName)) || null;
+}
+
+function getSubGroupCoverItem(grp) {
+  if (!grp || !Array.isArray(grp.items)) return '';
+  if (grp.coverItem && grp.items.includes(grp.coverItem) && getImgInfo(grp.coverItem).url) {
+    return grp.coverItem;
+  }
+  return grp.items.find(name => !!getImgInfo(name).url) || '';
+}
+
+function getEffectiveItemImgState(cat, itemName) {
+  const own = getImgInfo(itemName);
+  if (own.url) return { hasEffectiveImg: true, inherited: false, coverUrl: own.url, own };
+  const catKey = fbKeySafe(cat);
+  const isGrouped = !!(catGroupsMap[catKey] && catGroupsMap[catKey].enabled) && (menuCategories[cat] || []).length >= 2;
+  if (isGrouped) {
+    const covItem = getEffectiveCoverItem(cat);
+    if (covItem) {
+      const covInfo = getImgInfo(covItem);
+      if (covInfo.url) {
+        return { hasEffectiveImg: true, inherited: true, coverUrl: covInfo.url, coverItem: covItem, inheritedLabel: 'ใช้รูปปกกลุ่มร่วมกัน', own };
+      }
+    }
+  }
+  const sg = getSubGroupForItem(cat, itemName);
+  if (sg) {
+    const covItem = getSubGroupCoverItem(sg);
+    if (covItem) {
+      const covInfo = getImgInfo(covItem);
+      if (covInfo.url) {
+        return { hasEffectiveImg: true, inherited: true, coverUrl: covInfo.url, coverItem: covItem, inheritedLabel: `ใช้รูปกลุ่ม "${sg.title}"`, own };
+      }
+    }
+  }
+  return { hasEffectiveImg: false, inherited: false, coverUrl: '', own };
+}
+
+function toggleCatGroup(cat) {
+  const catKey = fbKeySafe(cat);
+  const cur = catGroupsMap[catKey] || {};
+  const nextEnabled = !cur.enabled;
+  const coverItem = nextEnabled ? (getEffectiveCoverItem(cat) || '') : (cur.coverItem || '');
+  db.ref(BASE_PATH + 'customerCatGroups/' + catKey).set(
+    nextEnabled ? { enabled: true, coverItem } : null
+  ).then(() => {
+    if (typeof showToast === 'function') {
+      showToast(nextEnabled ? `เปิดโหมดรวมการ์ด "${cat}" แล้ว` : `ปิดโหมดรวมการ์ด "${cat}" แล้ว`);
+    }
+  }).catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+function editCatDisplayName(cat) {
+  const catKey = fbKeySafe(cat);
+  const cur = catDisplayNames[catKey] || '';
+  const input = prompt(`ตั้งชื่อหมวด "${cat}" ที่แสดงให้ลูกค้าเห็น\n(ไม่กระทบชื่อหมวดในเครื่องรับออเดอร์ • เว้นว่าง = ใช้ชื่อเดิม):`, cur || cat);
+  if (input === null) return;
+  const val = input.trim();
+  const nextVal = (!val || val === cat) ? null : val;
+  db.ref(BASE_PATH + 'customerCatDisplayNames/' + catKey).set(nextVal)
+    .then(() => showToast(nextVal ? `👁️ หน้าลูกค้าจะเห็นหมวด "${cat}" เป็น "${nextVal}"` : `คืนค่าชื่อหมวด "${cat}" ตามเดิมแล้ว`))
+    .catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+function setCatGroupCover(cat, itemName) {
+  const catKey = fbKeySafe(cat);
+  db.ref(BASE_PATH + 'customerCatGroups/' + catKey).update({ enabled: true, coverItem: itemName }).then(() => {
+    if (typeof showToast === 'function') showToast(`ตั้งรูป "${itemName}" เป็นรูปปกหมวด ${cat} แล้ว`);
+  }).catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+function isItemRecommended(itemName) {
+  const key = fbKeySafe(itemName);
+  return !!(recommendedMap[key] || recommendedMap[itemName]);
+}
+
+function toggleCardRecommended(itemName) {
+  const key = fbKeySafe(itemName);
+  const next = !isItemRecommended(itemName);
+  db.ref(BASE_PATH + 'customerRecommendedItems/' + key).set(next ? true : null)
+    .then(() => showToast(next ? `⭐ ตั้ง "${itemName}" เป็นเมนูแนะนำแล้ว (ขึ้นในป้ายแนะนำด้วย)` : `เอา "${itemName}" ออกจากเมนูแนะนำแล้ว`))
+    .catch(e => alert(e.message));
+}
+
+function isItemHiddenFromCustomer(itemName) {
+  const key = fbKeySafe(itemName);
+  return !!(hiddenItemsMap[key] || hiddenItemsMap[itemName]);
+}
+
+function toggleCardHidden(itemName) {
+  const key = fbKeySafe(itemName);
+  const next = !isItemHiddenFromCustomer(itemName);
+  db.ref(BASE_PATH + 'customerHiddenItems/' + key).set(next ? true : null)
+    .then(() => showToast(next ? `🙈 ซ่อน "${itemName}" จากหน้าลูกค้าแล้ว (Order ยังใช้ได้ปกติ)` : `👁️ แสดง "${itemName}" บนหน้าลูกค้าแล้ว`))
+    .catch(e => alert(e.message));
+}
+
+function updateStats() {
+  const all = getAllItemsFlat();
+  let hasImg = 0, noImg = 0, soldOut = 0, b64Count = 0;
+  all.forEach(({ cat, name }) => {
+    const key = fbKeySafe(name);
+    const eff = getEffectiveItemImgState(cat, name);
+    const hidden = isItemHiddenFromCustomer(name);
+    if (eff.hasEffectiveImg) hasImg++;
+    else if (!hidden) noImg++;
+    if (eff.own.isB64) b64Count++;
+    if (soldOutMap[key] || soldOutMap[name]) soldOut++;
+  });
+  const total = all.length;
+  const pct = total > 0 ? Math.round((hasImg / total) * 100) : 0;
+
+  document.getElementById('cntAll').textContent = total;
+  document.getElementById('cntHasImg').textContent = hasImg;
+  document.getElementById('pctHasImg').textContent = pct + '%';
+  document.getElementById('imgProgressFill').style.width = pct + '%';
+  document.getElementById('cntNoImg').textContent = noImg;
+  document.getElementById('cntSoldOut').textContent = soldOut;
+
+  const b64Chip = document.getElementById('chip-b64');
+  if (b64Count > 0) {
+    b64Chip.style.display = 'inline-block';
+    document.getElementById('cntB64').textContent = b64Count;
+  } else {
+    b64Chip.style.display = 'none';
+    if (quickFilter === 'b64') quickFilter = 'all';
+  }
+}
+
+function renderCatTabs() {
+  const cats = Object.keys(menuCategories);
+  const wrap = document.getElementById('catTabs');
+  let html = `<button class="cat-tab ${activeCat === '__ALL__' ? 'active' : ''}" onclick="setActiveCat('__ALL__')">ทั้งหมด (${getAllItemsFlat().length})</button>`;
+  cats.forEach(c => {
+    const count = (menuCategories[c] || []).length;
+    html += `<button class="cat-tab ${activeCat === c ? 'active' : ''}" onclick="setActiveCat('${escJs(c)}')">${escHtml(c)} (${count})</button>`;
+  });
+  wrap.innerHTML = html;
+}
+
+function setActiveCat(cat) {
+  activeCat = cat;
+  renderAll();
+}
+
+function setQuickFilter(f) {
+  quickFilter = f;
+  ['all', 'no_img', 'has_img', 'sold_out', 'b64'].forEach(id => {
+    const c = document.getElementById('chip-' + id);
+    if (c) c.classList.toggle('active', id === f);
+  });
+  ['statAll', 'statHasImg', 'statNoImg', 'statSoldOut'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+  });
+  const mapStat = { all: 'statAll', has_img: 'statHasImg', no_img: 'statNoImg', sold_out: 'statSoldOut' };
+  if (mapStat[f]) document.getElementById(mapStat[f]).classList.add('active');
+  renderAll();
+}
+
+function onSearch() {
+  const val = document.getElementById('searchInput').value;
+  searchQuery = val.trim().toLowerCase();
+  document.getElementById('searchClear').style.display = val ? 'block' : 'none';
+  renderAll();
+}
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  onSearch();
+}
+
+function renderAll() {
+  updateStats();
+  renderCatTabs();
+
+  const wrap = document.getElementById('menuListWrap');
+  const cats = Object.keys(menuCategories);
+  if (cats.length === 0) {
+    wrap.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:40px 0;">ยังไม่มีรายการเมนูใน Firebase</p>';
+    return;
+  }
+
+  let html = '';
+  let matchedTotal = 0;
+
+  cats.forEach(cat => {
+    if (activeCat !== '__ALL__' && activeCat !== cat) return;
+    const items = (menuCategories[cat] || []).filter(name => {
+      if (searchQuery && !name.toLowerCase().includes(searchQuery)) return false;
+      const key = fbKeySafe(name);
+      const eff = getEffectiveItemImgState(cat, name);
+      const isSoldOut = !!(soldOutMap[key] || soldOutMap[name]);
+      const isHidden = isItemHiddenFromCustomer(name);
+      if (quickFilter === 'no_img' && (eff.hasEffectiveImg || isHidden)) return false;
+      if (quickFilter === 'has_img' && !eff.hasEffectiveImg) return false;
+      if (quickFilter === 'sold_out' && !isSoldOut) return false;
+      if (quickFilter === 'b64' && !eff.own.isB64) return false;
+      return true;
+    });
+
+    if (items.length === 0) return;
+    matchedTotal += items.length;
+
+    const catKey = fbKeySafe(cat);
+    const grpCfg = catGroupsMap[catKey] || {};
+    const isGrouped = !!grpCfg.enabled;
+    const allCatItems = menuCategories[cat] || [];
+    const effectiveCoverItem = getEffectiveCoverItem(cat);
+    const catSubGroups = getSubGroupsForCat(cat);
+    const catDisp = catDisplayNames[catKey] || '';
+    const jsCat = escJs(cat);
+
+    html += `<section class="cat-section">
+      <div class="cat-header" style="flex-wrap:wrap; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="cat-title">${escHtml(cat)}</div>
+          ${catDisp ? `<span style="font-size:12px; font-weight:600; color:#b84714; background:#fff0e8; border:1px solid #f6c9b2; padding:3px 9px; border-radius:999px;">👁️ ลูกค้าเห็น: ${escHtml(catDisp)}</span>` : ''}
+          <button type="button" onclick="editCatDisplayName('${jsCat}')" title="ตั้งชื่อหมวดที่แสดงให้ลูกค้าเห็น (ไม่กระทบ Order)" style="border:1px solid var(--border); background:#fff; color:#665b50; padding:4px 9px; border-radius:999px; font-size:11.5px; font-weight:600; cursor:pointer;">🏷️ ${catDisp ? 'แก้ชื่อลูกค้า' : 'ตั้งชื่อให้ลูกค้าเห็น'}</button>
+          ${allCatItems.length >= 2 ? `<button type="button" onclick="toggleCatGroup('${jsCat}')" style="border:1.5px solid ${isGrouped ? '#d95d24' : '#d8cfc3'}; background:${isGrouped ? '#fff0e8' : '#fff'}; color:${isGrouped ? '#b84714' : '#665b50'}; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">${isGrouped ? '✅ รวมทั้งหมวดเป็นการ์ดเดียว' : '📦 รวมทั้งหมวด'}</button>` : ''}
+          ${allCatItems.length >= 2 && !isGrouped ? `<button type="button" onclick="openSubGroupModal('${jsCat}')" style="border:1.5px solid #c9d8f0; background:#f2f7ff; color:#1d5bbf; padding:5px 12px; border-radius:999px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">🧩 จับกลุ่มย่อย${catSubGroups.length > 0 ? ' (' + catSubGroups.length + ')' : ''}</button>` : ''}
+        </div>
+        <div class="cat-meta">${items.length} เมนู</div>
+      </div>
+      ${isGrouped ? `<div style="background:#fff6ef; border:1px solid #f6c9b2; color:#9a3d10; border-radius:12px; padding:9px 13px; margin-bottom:12px; font-size:12.5px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+        <span>✨ <b>โหมดการ์ดรวมทั้งหมวดเปิดอยู่:</b> หน้าลูกค้าจะเห็นการ์ดใหญ่ <b>"${escHtml(cat)}"</b> 1 ใบ แล้วจิ้มเลือกย่อย ${allCatItems.length} แบบ (ส่งเข้า Order/ครัว/POS เป็นชื่อเมนูจริงเหมือนเดิม)</span>
+        <span>${effectiveCoverItem ? `🖼️ รูปปกปัจจุบัน: <b>${escHtml(effectiveCoverItem)}</b>` : '⚠️ กรุณาอัปโหลดรูปอย่างน้อย 1 เมนูในหมวดนี้เพื่อใช้เป็นรูปปก'}</span>
+      </div>` : ''}
+      ${!isGrouped && catSubGroups.length > 0 ? `<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        ${catSubGroups.map(sg => `<div style="background:#f2f7ff; border:1px solid #c9d8f0; color:#1d4e9e; border-radius:10px; padding:6px 11px; font-size:12px; display:inline-flex; align-items:center; gap:8px;">
+          <span>🧩 <b>${escHtml(sg.title)}</b> (${sg.items.length} เมนู: ${escHtml(sg.items.join(', '))})</span>
+          <button type="button" onclick="openSubGroupModal('${jsCat}', '${escJs(sg.id)}')" style="border:none; background:#fff; color:#1d5bbf; border-radius:6px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;">แก้ไข</button>
+          <button type="button" onclick="deleteSubGroup('${escJs(sg.id)}', '${escJs(sg.title)}')" style="border:none; background:#fdecec; color:#d63b3b; border-radius:6px; padding:2px 7px; font-size:11px; font-weight:600; cursor:pointer;">แยกออก</button>
+        </div>`).join('')}
+      </div>` : ''}
+      <div class="cards-grid">`;
+
+    items.forEach(name => {
+      const key = fbKeySafe(name);
+      const jsName = escJs(name);
+      const eff = getEffectiveItemImgState(cat, name);
+      const info = eff.own;
+      const imgSrc = resolveAdminImgSrc(info.url);
+      const inheritedSrc = eff.inherited ? resolveAdminImgSrc(eff.coverUrl) : '';
+      const priceVal = menuPrices[name] != null ? menuPrices[name] : (menuPrices[key] != null ? menuPrices[key] : '');
+      const isSoldOut = !!(soldOutMap[key] || soldOutMap[name]);
+      const isHidden = isItemHiddenFromCustomer(name);
+      const isRec = isItemRecommended(name);
+      const optCount = (menuOptions[key] || []).length;
+
+      let srcBadge = '';
+      if (isHidden) srcBadge = `<span class="src-badge" style="background:rgba(44,36,30,0.85); color:#fff;">🙈 ซ่อนจากลูกค้า</span>`;
+      else if (info.isLocal) srcBadge = `<span class="src-badge src-local">📁 โฟลเดอร์เว็บ</span>`;
+      else if (info.isCloud) srcBadge = `<span class="src-badge src-cloud">☁️ ลิงก์เว็บ</span>`;
+      else if (info.isB64) srcBadge = `<span class="src-badge src-b64">⚠️ เก็บใน DB</span>`;
+      else if (eff.inherited) srcBadge = `<span class="src-badge" style="background:rgba(45,138,86,0.9); color:#fff;">🔗 ${escHtml(eff.inheritedLabel || 'ใช้รูปปกกลุ่มร่วมกัน')}</span>`;
+
+      html += `<div class="card ${isSoldOut ? 'is-soldout' : ''}" style="${isHidden ? 'opacity:0.68; border-style:dashed;' : ''}"
+          ondragover="event.preventDefault(); this.classList.add('drag-over');"
+          ondragleave="this.classList.remove('drag-over');"
+          ondrop="event.preventDefault(); this.classList.remove('drag-over'); handleCardDrop(event, '${jsName}')">
+        <div class="thumb-box" onclick="triggerQuickCardUpload('${jsName}')" title="${eff.inherited ? 'ใช้รูปปกกลุ่มร่วมกันแล้ว (ไม่ต้องใส่เพิ่ม หรือคลิกถ้าอยากใส่รูปเฉพาะเมนูนี้)' : 'คลิกเพื่อเลือกรูป หรือลากรูปมาวางตรงนี้'}">
+          ${imgSrc
+            ? `<img src="${escHtml(imgSrc)}" alt="${escHtml(name)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+               <div class="thumb-empty" style="display:none;"><div class="thumb-empty-ico">⚠️</div><div class="thumb-empty-txt">ไม่พบไฟล์รูปในโฟลเดอร์<br>คลิกเพื่ออัปโหลดใหม่</div></div>`
+            : (inheritedSrc
+                ? `<img src="${escHtml(inheritedSrc)}" alt="${escHtml(name)}" loading="lazy" style="opacity:0.72; filter:saturate(0.85);">`
+                : `<div class="thumb-empty"><div class="thumb-empty-ico">📷</div><div class="thumb-empty-txt">คลิกหรือลากรูปมาวาง</div></div>`)}
+          ${srcBadge}
+          ${isSoldOut ? `<span class="soldout-ribbon">หมดชั่วคราว</span>` : ''}
+          ${isGrouped && imgSrc ? `<button type="button" onclick="event.stopPropagation(); setCatGroupCover('${jsCat}', '${jsName}')" style="position:absolute; bottom:8px; left:8px; z-index:4; border:none; border-radius:999px; padding:4px 9px; font-size:11px; font-weight:700; cursor:pointer; background:${effectiveCoverItem === name ? '#d95d24' : 'rgba(255,255,255,0.92)'}; color:${effectiveCoverItem === name ? '#fff' : '#2c241e'}; box-shadow:0 2px 6px rgba(0,0,0,0.18);">${effectiveCoverItem === name ? '⭐ รูปปกกลุ่ม' : 'ตั้งเป็นรูปปก'}</button>` : ''}
+          ${imgSrc ? `<button type="button" class="recrop-pill" onclick="event.stopPropagation(); openRecropForExisting('${jsName}')">✂️ จัดมุม/ซูม</button>` : ''}
+          <div class="thumb-hover">${eff.inherited ? '📤 ใส่รูปเฉพาะเมนูนี้ (ไม่จำเป็น)' : '📤 เปลี่ยนรูปภาพ'}</div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:4px;">
+            <div style="flex:1; min-width:0;">
+              <div class="card-name">${escHtml(name)}</div>
+              ${(menuDisplayMeta[key] && menuDisplayMeta[key].displayName) ? `<div style="font-size:11.5px; color:#b84714; background:#fff0e8; border-radius:6px; padding:2px 6px; margin-top:3px; display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="ชื่อที่ลูกค้าเห็น: ${escHtml(menuDisplayMeta[key].displayName)}">👁️ ${escHtml(menuDisplayMeta[key].displayName)}</div>` : ''}
+            </div>
+            <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
+              <button type="button" title="${isRec ? 'เมนูแนะนำอยู่ (คลิกเพื่อเอาออก)' : 'ตั้งเป็นเมนูแนะนำ / ขายดี'}" onclick="toggleCardRecommended('${jsName}')" style="border:none; background:${isRec ? '#fff3cd' : 'transparent'}; color:${isRec ? '#d98a00' : '#c8bdb0'}; cursor:pointer; padding:2px 5px; border-radius:6px; font-size:13px; line-height:1; transition:all 0.15s;">${isRec ? '⭐' : '☆'}</button>
+              <button type="button" title="${isHidden ? 'กำลังซ่อนจากลูกค้า (คลิกเพื่อแสดง)' : 'ซ่อนจากหน้าลูกค้า (Order/แกรปยังสั่งได้)'}" onclick="toggleCardHidden('${jsName}')" style="border:none; background:${isHidden ? '#2c241e' : 'transparent'}; color:${isHidden ? '#fff' : '#b8aca0'}; cursor:pointer; padding:2px 5px; border-radius:6px; font-size:13px; line-height:1; transition:all 0.15s;">${isHidden ? '🙈' : '👁️'}</button>
+              <button type="button" title="เปลี่ยนชื่อเมนู (อัปเดตทั้งระบบ + ล็อกแม่ครัว)" onclick="renameMenuItemFromAdmin('${jsCat}', '${jsName}')" style="border:none; background:transparent; color:#b8aca0; cursor:pointer; padding:2px 5px; border-radius:6px; font-size:13px; line-height:1; transition:all 0.15s;" onmouseover="this.style.background='#fff0e8'; this.style.color='#d95d24';" onmouseout="this.style.background='transparent'; this.style.color='#b8aca0';">✏️</button>
+              <button type="button" title="ลบเมนูนี้ออกจากระบบ" onclick="deleteMenuItemFromAdmin('${jsCat}', '${jsName}')" style="border:none; background:transparent; color:#b8aca0; cursor:pointer; padding:2px 5px; border-radius:6px; font-size:13px; line-height:1; transition:all 0.15s;" onmouseover="this.style.background='#fdecec'; this.style.color='#d63b3b';" onmouseout="this.style.background='transparent'; this.style.color='#b8aca0';">🗑️</button>
+            </div>
+          </div>
+          <div class="price-row">
+            <span class="price-prefix">฿</span>
+            <input class="price-input" type="number" min="0" step="1" value="${escHtml(priceVal)}" placeholder="หน้าร้าน"
+              onchange="saveInlinePrice('${jsName}', this.value, this)"
+              onkeydown="if(event.key==='Enter') this.blur()">
+            <span class="price-saved">✓ บันทึกแล้ว</span>
+          </div>
+          <div class="card-actions">
+            <button class="mini-btn ${isSoldOut ? 'sold-on' : ''}" onclick="toggleCardSoldOut('${jsName}')">
+              ${isSoldOut ? '🚫 หมด' : '✅ พร้อมขาย'}
+            </button>
+            <button class="mini-btn edit-btn" onclick="openEditModal('${jsName}')">
+              ⚙️ ตัวเลือก${optCount > 0 ? ' (' + optCount + ')' : ''}
+            </button>
+          </div>
+        </div>
+      </div>`;
+    });
+
+    html += `</div></section>`;
+  });
+
+  if (matchedTotal === 0) {
+    html = '<p style="text-align:center; color:var(--text-muted); padding:44px 0;">ไม่พบเมนูตามเงื่อนไขที่เลือก</p>';
+  }
+  wrap.innerHTML = html;
+}
+
+function handleCardDrop(ev, itemName) {
+  const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (file) handleQuickImageUpload(itemName, file);
+}
+
+let quickUploadTarget = null;
+function triggerQuickCardUpload(itemName) {
+  quickUploadTarget = itemName;
+  const inp = document.getElementById('quickCardFileInput');
+  inp.value = '';
+  inp.click();
+}
+document.getElementById('quickCardFileInput').addEventListener('change', ev => {
+  const file = ev.target.files && ev.target.files[0];
+  if (file && quickUploadTarget) {
+    handleQuickImageUpload(quickUploadTarget, file);
+  }
+  quickUploadTarget = null;
+});
+
+function saveInlinePrice(itemName, val, inputEl) {
+  if (/[.#$\[\]\/]/.test(itemName)) {
+    showToast('❌ ชื่อเมนูมีอักขระต้องห้าม');
+    return;
+  }
+  const raw = String(val == null ? '' : val).trim();
+  const ref = db.ref(BASE_PATH + 'menuPrices/' + itemName);
+  const done = () => {
+    const tag = inputEl && inputEl.nextElementSibling;
+    if (tag) {
+      tag.classList.add('show');
+      setTimeout(() => tag.classList.remove('show'), 1400);
+    }
+  };
+  if (raw === '') {
+    ref.remove().then(done).catch(e => alert(e.message));
+  } else {
+    const p = Number(raw);
+    if (!isFinite(p) || p < 0) return;
+    ref.set(p).then(done).catch(e => alert(e.message));
+  }
+}
+
+function toggleCardSoldOut(itemName) {
+  const key = fbKeySafe(itemName);
+  const next = !(soldOutMap[key] || soldOutMap[itemName]);
+  db.ref(BASE_PATH + 'soldOutItems/' + key).set(next)
+    .then(() => showToast(next ? `🚫 ปิดขาย "${itemName}" ชั่วคราว` : `✅ เปิดขาย "${itemName}" แล้ว`))
+    .catch(e => alert(e.message));
+}
+
+function deleteMenuItemFromAdmin(cat, itemName) {
+  if (!confirm(`ลบเมนู "${itemName}" ออกจากระบบถาวร?\n\n• เมนูนี้จะหายไปทั้งหน้าลูกค้าและเครื่องรับออเดอร์ (Order)\n• ประวัติยอดขายเก่าจะไม่หาย`)) return;
+  const curItems = menuCategories[cat] || [];
+  const nextItems = curItems.filter(x => x !== itemName);
+  const itemsObj = {};
+  nextItems.forEach((it, idx) => { itemsObj[idx] = it; });
+
+  const key = fbKeySafe(itemName);
+  const catKey = fbKeySafe(cat);
+  const updates = {};
+  updates[BASE_PATH + 'menuConfig/cats/' + cat + '/items'] = nextItems.length > 0 ? itemsObj : null;
+  updates[BASE_PATH + 'menuImages/' + key] = null;
+  updates[BASE_PATH + 'menuOptions/' + key] = null;
+  updates[BASE_PATH + 'soldOutItems/' + key] = null;
+  updates[BASE_PATH + 'menuDisplayMeta/' + key] = null;
+  updates[BASE_PATH + 'customerHiddenItems/' + key] = null;
+  updates[BASE_PATH + 'customerRecommendedItems/' + key] = null;
+  if (catGroupsMap[catKey] && catGroupsMap[catKey].coverItem === itemName) {
+    updates[BASE_PATH + 'customerCatGroups/' + catKey + '/coverItem'] = '';
+  }
+  // ซิงค์กลุ่มย่อย (customerSubGroups) ถ้าเมนูที่ลบอยู่ในกลุ่มย่อย
+  Object.entries(subGroupsMap || {}).forEach(([sgId, sg]) => {
+    if (sg && sg.cat === cat && Array.isArray(sg.items) && sg.items.includes(itemName)) {
+      const rem = sg.items.filter(x => x !== itemName);
+      if (rem.length < 2) {
+        updates[BASE_PATH + 'customerSubGroups/' + sgId] = null;
+      } else {
+        updates[BASE_PATH + 'customerSubGroups/' + sgId + '/items'] = rem;
+        if (sg.coverItem === itemName) updates[BASE_PATH + 'customerSubGroups/' + sgId + '/coverItem'] = '';
+      }
+    }
+  });
+
+  db.ref().update(updates)
+    .then(() => showToast(`🗑️ ลบเมนู "${itemName}" ออกจากระบบแล้ว`))
+    .catch(e => alert('ลบเมนูไม่สำเร็จ: ' + e.message));
+}
+
+function matchChefByKeywords(chefKeywordsMap, itemName) {
+  const name = String(itemName || '');
+  let best = null, bestScore = -1;
+  Object.entries(chefKeywordsMap).forEach(([cid, kws]) => {
+    (kws || []).forEach(m => {
+      if (!m) return;
+      let score = -1;
+      if (name === m) score = 10000 + m.length;
+      else if (name.includes(m)) score = m.length;
+      if (score > bestScore) { bestScore = score; best = cid; }
+    });
+  });
+  return bestScore > -1 ? best : null;
+}
+
+function renameMenuItemFromAdmin(cat, oldName) {
+  const input = prompt(`เปลี่ยนชื่อเมนู "${oldName}" เป็น:`, oldName);
+  if (input === null) return;
+  const newName = input.trim();
+  if (!newName || newName === oldName) return;
+  if (/[.#$\[\]\/]/.test(newName)) {
+    alert('❌ ชื่อเมนูห้ามมีอักขระ . # $ [ ] / ครับ');
+    return;
+  }
+  const allMenus = Object.values(menuCategories).flat();
+  if (allMenus.includes(newName)) {
+    alert(`❌ มีเมนูชื่อ "${newName}" อยู่ในระบบแล้วครับ`);
+    return;
+  }
+
+  const curItems = menuCategories[cat] || [];
+  const idx = curItems.indexOf(oldName);
+  if (idx < 0) return;
+
+  const oldSafe = fbKeySafe(oldName);
+  const newSafe = fbKeySafe(newName);
+  const catKey = fbKeySafe(cat);
+
+  Promise.all([
+    db.ref(BASE_PATH + 'menuCost').once('value'),
+    db.ref(BASE_PATH + 'chefConfig').once('value')
+  ]).then(([costSnap, chefSnap]) => {
+    const updates = {};
+
+    // 1. เปลี่ยนชื่อในหมวดหมู่ (menuConfig)
+    const nextItems = curItems.slice();
+    nextItems[idx] = newName;
+    const itemsObj = {};
+    nextItems.forEach((it, i) => { itemsObj[i] = it; });
+    updates[BASE_PATH + 'menuConfig/cats/' + cat + '/items'] = itemsObj;
+
+    // 2. ย้ายราคา (menuPrices)
+    if (menuPrices[oldName] !== undefined) {
+      updates[BASE_PATH + 'menuPrices/' + newName] = menuPrices[oldName];
+      updates[BASE_PATH + 'menuPrices/' + oldName] = null;
+    }
+
+    // 3. ย้ายต้นทุน (menuCost)
+    const costs = costSnap.val() || {};
+    const oldCostVal = costs[oldName] !== undefined ? costs[oldName] : costs[oldSafe];
+    if (oldCostVal !== undefined) {
+      updates[BASE_PATH + 'menuCost/' + newSafe] = oldCostVal;
+      if (costs[oldName] !== undefined && oldName !== newSafe) updates[BASE_PATH + 'menuCost/' + oldName] = null;
+      if (costs[oldSafe] !== undefined && oldSafe !== newSafe) updates[BASE_PATH + 'menuCost/' + oldSafe] = null;
+    }
+
+    // 4. ย้ายสถานะสั่งแยก/รวม (__nonBatchable__) และล็อกแม่ครัวคนเดิม (chefConfig)
+    const chefRaw = chefSnap.val() || {};
+    const chefKwMap = {};
+    Object.entries(chefRaw).forEach(([cid, val]) => {
+      if (cid !== '__nonBatchable__' && val && val.keywords) {
+        chefKwMap[cid] = Object.values(val.keywords || {});
+      }
+    });
+    const prevChef = matchChefByKeywords(chefKwMap, oldName);
+
+    // ย้าย __nonBatchable__ (สั่งแยก/รวม)
+    if (chefRaw.__nonBatchable__) {
+      const nbList = Object.values(chefRaw.__nonBatchable__ || {});
+      const nbIdx = nbList.indexOf(oldName);
+      if (nbIdx >= 0) {
+        nbList[nbIdx] = newName;
+        const nbObj = {};
+        nbList.forEach((k, i) => { nbObj[i] = k; });
+        updates[BASE_PATH + 'chefConfig/__nonBatchable__'] = nbObj;
+      }
+    }
+
+    // ย้ายคีย์เวิร์ดที่ตรงชื่อเก่าเป๊ะๆ
+    Object.entries(chefKwMap).forEach(([cid, kws]) => {
+      const kIdx = kws.indexOf(oldName);
+      if (kIdx >= 0) {
+        kws[kIdx] = newName;
+        const kwObj = {};
+        kws.forEach((k, i) => { kwObj[i] = k; });
+        updates[BASE_PATH + 'chefConfig/' + cid + '/keywords'] = kwObj;
+      }
+    });
+
+    // เช็กซ้ำว่าชื่อใหม่ยังเข้าแม่ครัวคนเดิมไหม ถ้าหลุดคีย์เวิร์ดเดิม ให้เพิ่มชื่อใหม่ล็อกเข้าแม่ครัวคนเดิมอัตโนมัติ
+    if (prevChef) {
+      const nextChef = matchChefByKeywords(chefKwMap, newName);
+      if (nextChef !== prevChef) {
+        const targetKws = (chefKwMap[prevChef] || []).slice();
+        if (!targetKws.includes(newName)) targetKws.push(newName);
+        const kwObj = {};
+        targetKws.forEach((k, i) => { kwObj[i] = k; });
+        updates[BASE_PATH + 'chefConfig/' + prevChef + '/keywords'] = kwObj;
+      }
+    }
+
+    // 5. ย้ายรูปภาพ (menuImages), ตัวเลือกเสริม (menuOptions), สถานะหมด (soldOutItems), รูปปกกลุ่ม (customerCatGroups)
+    const oldImg = menuImages[oldSafe] || menuImages[oldName];
+    if (oldImg) {
+      updates[BASE_PATH + 'menuImages/' + newSafe] = oldImg;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'menuImages/' + oldSafe] = null;
+      if (oldName !== newSafe && menuImages[oldName]) updates[BASE_PATH + 'menuImages/' + oldName] = null;
+    }
+    const oldOpts = menuOptions[oldSafe] || menuOptions[oldName];
+    if (oldOpts) {
+      updates[BASE_PATH + 'menuOptions/' + newSafe] = oldOpts;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'menuOptions/' + oldSafe] = null;
+    }
+    const oldSold = soldOutMap[oldSafe] !== undefined ? soldOutMap[oldSafe] : soldOutMap[oldName];
+    if (oldSold) {
+      updates[BASE_PATH + 'soldOutItems/' + newSafe] = oldSold;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'soldOutItems/' + oldSafe] = null;
+    }
+    if (catGroupsMap[catKey] && catGroupsMap[catKey].coverItem === oldName) {
+      updates[BASE_PATH + 'customerCatGroups/' + catKey + '/coverItem'] = newName;
+    }
+    // ซิงค์กลุ่มย่อย (customerSubGroups) ถ้าเมนูที่เปลี่ยนชื่ออยู่ในกลุ่มย่อย
+    Object.entries(subGroupsMap || {}).forEach(([sgId, sg]) => {
+      if (sg && sg.cat === cat && Array.isArray(sg.items) && sg.items.includes(oldName)) {
+        updates[BASE_PATH + 'customerSubGroups/' + sgId + '/items'] = sg.items.map(x => x === oldName ? newName : x);
+        if (sg.coverItem === oldName) updates[BASE_PATH + 'customerSubGroups/' + sgId + '/coverItem'] = newName;
+      }
+    });
+    const oldMeta = menuDisplayMeta[oldSafe] || menuDisplayMeta[oldName];
+    if (oldMeta) {
+      updates[BASE_PATH + 'menuDisplayMeta/' + newSafe] = oldMeta;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'menuDisplayMeta/' + oldSafe] = null;
+    }
+    if (isItemHiddenFromCustomer(oldName)) {
+      updates[BASE_PATH + 'customerHiddenItems/' + newSafe] = true;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'customerHiddenItems/' + oldSafe] = null;
+    }
+    if (isItemRecommended(oldName)) {
+      updates[BASE_PATH + 'customerRecommendedItems/' + newSafe] = true;
+      if (oldSafe !== newSafe) updates[BASE_PATH + 'customerRecommendedItems/' + oldSafe] = null;
+    }
+
+    return db.ref().update(updates);
+  }).then(() => {
+    showToast(`✏️ เปลี่ยนชื่อเป็น "${newName}" และย้ายข้อมูลครบทุกจุดแล้ว`);
+  }).catch(e => {
+    alert('❌ เปลี่ยนชื่อไม่สำเร็จ: ' + (e && e.message ? e.message : e));
+  });
+}
+
+// ===== Edit Modal =====
+function openEditModal(itemName) {
+  editingItem = itemName;
+  const key = fbKeySafe(itemName);
+  const info = getImgInfo(itemName);
+  modalPendingBlob = null;
+  modalPendingFilename = safeImageFilename(itemName);
+  modalPendingUrl = info.url;
+  modalSoldOut = !!(soldOutMap[key] || soldOutMap[itemName]);
+  modalOptsDraft = JSON.parse(JSON.stringify(menuOptions[key] || []));
+
+  document.getElementById('emItemName').textContent = itemName;
+  document.getElementById('emFileInput').value = '';
+  document.getElementById('emUrlInput').value = info.url;
+  document.getElementById('emCompressionInfo').textContent = '';
+
+  const priceVal = menuPrices[itemName] != null ? menuPrices[itemName] : (menuPrices[key] != null ? menuPrices[key] : '');
+  document.getElementById('emPriceInput').value = priceVal;
+
+  const meta = menuDisplayMeta[key] || menuDisplayMeta[itemName] || {};
+  document.getElementById('emDisplayNameInput').value = meta.displayName || '';
+  document.getElementById('emDescInput').value = meta.desc || '';
+
+  updateModalSoldOutBtn();
+  updateModalPreview(resolveAdminImgSrc(info.url), info.url);
+  renderModalOptions();
+
+  // Pick smart default mode
+  if (info.isCloud) setUploadMode('url');
+  else setUploadMode('folder');
+
+  document.getElementById('editModalBackdrop').classList.add('open');
+}
+
+function closeEditModal() {
+  document.getElementById('editModalBackdrop').classList.remove('open');
+  editingItem = null;
+  modalPendingBlob = null;
+}
+
+function setUploadMode(mode) {
+  uploadMode = mode;
+  ['folder', 'cloudinary', 'url'].forEach(m => {
+    document.getElementById('modeTab-' + m).classList.toggle('active', m === mode);
+  });
+  document.getElementById('emUrlBox').style.display = mode === 'url' ? 'block' : 'none';
+  document.getElementById('emDropzone').style.display = mode === 'url' ? 'none' : 'block';
+
+  const hint = document.getElementById('emCloudHint');
+  if (mode === 'cloudinary') {
+    const cn = (localStorage.getItem('cust_cloudinary_name') || '').trim();
+    const pr = (localStorage.getItem('cust_cloudinary_preset') || '').trim();
+    hint.style.display = 'block';
+    hint.innerHTML = (cn && pr)
+      ? `☁️ เชื่อมต่อ Cloudinary: <b>${escHtml(cn)}</b> (Preset: <code>${escHtml(pr)}</code>) พร้อมอัปโหลดทันที`
+      : `⚠️ ยังไม่ได้ตั้งค่า Cloudinary — กดปุ่ม <b>⚙️ ตั้งค่า</b> มุมขวาบนเพื่อกรอก Cloud Name และ Preset ก่อนครับ`;
+  } else if (mode === 'folder') {
+    hint.style.display = 'block';
+    hint.innerHTML = imagesDirHandle
+      ? `✅ เชื่อมโฟลเดอร์ <code>${escHtml(imagesDirHandle.name)}</code> อยู่แล้ว — พอกดบันทึกจะเซฟไฟล์ <code>${escHtml(modalPendingFilename)}</code> ลงโฟลเดอร์ให้อัตโนมัติ`
+      : `📁 พอกดบันทึก ระบบจะดาวน์โหลดไฟล์ <code>${escHtml(modalPendingFilename)}</code> ให้คุณนำไปวางในโฟลเดอร์ <code>customer/images/</code> (หรือกดปุ่ม <b>📂 เชื่อมต่อโฟลเดอร์</b> ด้านบนเพื่อให้เซฟลงโฟลเดอร์อัตโนมัติ)`;
+  } else {
+    hint.style.display = 'none';
+  }
+}
+
+function updateModalPreview(src, labelPath) {
+  const img = document.getElementById('emPreviewImg');
+  const empty = document.getElementById('emPreviewEmpty');
+  if (src) {
+    img.src = src;
+    img.style.display = 'block';
+    empty.style.display = 'none';
+  } else {
+    img.src = '';
+    img.style.display = 'none';
+    empty.style.display = 'flex';
+  }
+  document.getElementById('emTargetPathInfo').textContent = labelPath ? 'พาธปัจจุบัน: ' + labelPath : 'ยังไม่มีรูปภาพ';
+}
+
+async function handleModalFileSelect(ev) {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file || !editingItem) return;
+  openCropModalWithFile(editingItem, file, async (blob, origKB, newKB) => {
+    modalPendingBlob = blob;
+    const blobUrl = URL.createObjectURL(blob);
+    document.getElementById('emCompressionInfo').textContent =
+      `✨ จัดมุม & ย่อเป็น WebP แล้ว (600×450) : ${origKB} KB → ${newKB} KB`;
+    updateModalPreview(blobUrl, uploadMode === 'folder' ? 'images/' + modalPendingFilename : '(รออัปขึ้น Cloudinary)');
+  });
+}
+
+// Modal dropzone drag & drop
+const emDz = document.getElementById('emDropzone');
+emDz.addEventListener('dragover', e => { e.preventDefault(); emDz.classList.add('drag-over'); });
+emDz.addEventListener('dragleave', () => emDz.classList.remove('drag-over'));
+emDz.addEventListener('drop', e => {
+  e.preventDefault(); emDz.classList.remove('drag-over');
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (file) handleModalFileSelect({ target: { files: [file] } });
+});
+
+function onModalUrlInput() {
+  const v = document.getElementById('emUrlInput').value.trim();
+  modalPendingBlob = null;
+  modalPendingUrl = v;
+  updateModalPreview(resolveAdminImgSrc(v), v);
+}
+
+function clearModalImage() {
+  modalPendingBlob = null;
+  modalPendingUrl = '';
+  document.getElementById('emUrlInput').value = '';
+  document.getElementById('emCompressionInfo').textContent = '';
+  updateModalPreview('', '');
+}
+
+function updateModalSoldOutBtn() {
+  const btn = document.getElementById('emSoldOutBtn');
+  btn.textContent = modalSoldOut ? '🚫 หมดชั่วคราว' : '✅ พร้อมขาย';
+  btn.className = 'btn ' + (modalSoldOut ? 'btn-danger' : 'btn-green');
+}
+function toggleModalSoldOut() {
+  modalSoldOut = !modalSoldOut;
+  updateModalSoldOutBtn();
+}
+
+// Options draft in modal
+function renderModalOptions() {
+  const wrap = document.getElementById('emOptionsList');
+  if (modalOptsDraft.length === 0) {
+    wrap.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px; background:var(--surface-soft); border-radius:10px;">ยังไม่มีตัวเลือกเสริม — กดปุ่ม "+ ความเผ็ด" หรือ "+ พิเศษ/ไข่" ด้านบนเพื่อเพิ่มได้ครับ</div>';
+    return;
+  }
+  wrap.innerHTML = modalOptsDraft.map((grp, gIdx) => {
+    const choicesStr = (grp.choices || []).map(c => c.extra > 0 ? `${c.label}:${c.extra}` : c.label).join(', ');
+    return `<div class="opt-card">
+      <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
+        <input class="text-input" style="padding:6px 8px; font-weight:600;" type="text" value="${escHtml(grp.title || '')}" placeholder="หัวข้อ เช่น ระดับความเผ็ด" oninput="modalOptsDraft[${gIdx}].title=this.value">
+        <select class="text-input" style="width:auto; padding:6px;" onchange="modalOptsDraft[${gIdx}].type=this.value">
+          <option value="single" ${grp.type !== 'multi' && grp.type !== 'single_opt' ? 'selected' : ''}>เลือก 1 ข้อ (บังคับ)</option>
+          <option value="single_opt" ${grp.type === 'single_opt' ? 'selected' : ''}>เลือก 1 ข้อ (ไม่บังคับ)</option>
+          <option value="multi" ${grp.type === 'multi' ? 'selected' : ''}>เลือกหลายข้อ</option>
+        </select>
+        <button type="button" class="btn btn-danger" style="padding:6px 10px; font-size:12px;" onclick="modalOptsDraft.splice(${gIdx},1); renderModalOptions();">ลบ</button>
+      </div>
+      <input class="text-input" style="padding:6px 8px; font-size:12px;" type="text" value="${escHtml(choicesStr)}" placeholder="คั่นด้วยลูกน้ำ เช่น เผ็ดน้อย, ปกติ, ไข่ดาว:10" onchange="parseModalOptChoices(${gIdx}, this.value)">
+    </div>`;
+  }).join('');
+}
+
+function parseModalOptChoices(gIdx, val) {
+  modalOptsDraft[gIdx].choices = String(val || '').split(',').map(s => s.trim()).filter(Boolean).map(tok => {
+    const parts = tok.split(':');
+    return { label: parts[0].trim(), extra: parts[1] ? Number(parts[1]) || 0 : 0 };
+  });
+}
+function addEmptyOpt() {
+  modalOptsDraft.push({ title: 'ตัวเลือก', type: 'single', choices: [{ label: 'ปกติ', extra: 0 }] });
+  renderModalOptions();
+}
+function addOptPreset(type) {
+  if (type === 'spice') {
+    modalOptsDraft.push({ title: '🌶️ ระดับความเผ็ด', type: 'single_opt', choices: [
+      { label: '🔥 เผ็ดปกติ (สูตรร้าน)', extra: 0 },
+      { label: '🌶️🌶️ เผ็ดกลาง', extra: 0 },
+      { label: '🌶️ เผ็ดน้อย', extra: 0 }
+    ]});
+  } else {
+    modalOptsDraft.push({ title: 'เพิ่มเติม', type: 'multi', choices: [
+      { label: 'พิเศษ', extra: 15 }, { label: 'ไข่ดาว', extra: 10 }, { label: 'ไข่เจียว', extra: 15 }
+    ]});
+  }
+  renderModalOptions();
+}
+
+function copyModalOptionsToCategory() {
+  if (!editingItem) return;
+  if (modalOptsDraft.length === 0) {
+    alert('ยังไม่มีตัวเลือกเสริมให้คัดลอกครับ (กด "+ ความเผ็ด" หรือ "+ เพิ่มกลุ่ม" ก่อน)');
+    return;
+  }
+  const cat = Object.keys(menuCategories).find(c => (menuCategories[c] || []).includes(editingItem));
+  if (!cat) return;
+  const targets = (menuCategories[cat] || []).filter(n => n !== editingItem);
+  if (targets.length === 0) { alert('ไม่มีเมนูอื่นในหมวดนี้ครับ'); return; }
+  if (!confirm(`คัดลอกตัวเลือกเสริมชุดนี้ (${modalOptsDraft.length} กลุ่ม) ไปใส่ให้เมนูอื่นทั้งหมดในหมวด "${cat}" (${targets.length} เมนู)?\n\n(จะเขียนทับตัวเลือกเสริมของเมนูในหมวดนี้)`)) return;
+
+  const updates = {};
+  const draftCopy = JSON.parse(JSON.stringify(modalOptsDraft));
+  [editingItem, ...targets].forEach(name => {
+    updates[BASE_PATH + 'menuOptions/' + fbKeySafe(name)] = draftCopy;
+  });
+  db.ref().update(updates)
+    .then(() => showToast(`📋 คัดลอกตัวเลือกเสริมไปทั้งหมวด "${cat}" (${targets.length + 1} เมนู) แล้ว`))
+    .catch(e => alert('คัดลอกไม่สำเร็จ: ' + e.message));
+}
+
+async function saveEditModal() {
+  if (!editingItem) return;
+  const saveBtn = document.getElementById('emSaveBtn');
+  saveBtn.disabled = true;
+  saveBtn.textContent = '⏳ กำลังบันทึก...';
+
+  try {
+    const itemName = editingItem;
+    const key = fbKeySafe(itemName);
+    let finalImgUrl = modalPendingUrl;
+
+    if (modalPendingBlob) {
+      if (uploadMode === 'cloudinary') {
+        finalImgUrl = await uploadBlobToCloudinary(modalPendingBlob, modalPendingFilename);
+      } else {
+        await saveBlobToFolderOrDownload(modalPendingBlob, modalPendingFilename);
+        finalImgUrl = 'images/' + modalPendingFilename;
+      }
+    } else if (uploadMode === 'url') {
+      finalImgUrl = document.getElementById('emUrlInput').value.trim();
+    }
+
+    const updates = {};
+    updates[BASE_PATH + 'menuImages/' + key] = finalImgUrl ? { url: finalImgUrl, updatedAt: localStamp() } : null;
+    updates[BASE_PATH + 'menuOptions/' + key] = modalOptsDraft.length > 0 ? modalOptsDraft : null;
+    updates[BASE_PATH + 'soldOutItems/' + key] = modalSoldOut;
+
+    const dispName = document.getElementById('emDisplayNameInput').value.trim();
+    const dispDesc = document.getElementById('emDescInput').value.trim();
+    updates[BASE_PATH + 'menuDisplayMeta/' + key] = (dispName || dispDesc) ? { displayName: dispName, desc: dispDesc } : null;
+
+    const rawPrice = document.getElementById('emPriceInput').value.trim();
+    if (!/[.#$\[\]\/]/.test(itemName)) {
+      if (rawPrice === '') updates[BASE_PATH + 'menuPrices/' + itemName] = null;
+      else if (isFinite(Number(rawPrice)) && Number(rawPrice) >= 0) updates[BASE_PATH + 'menuPrices/' + itemName] = Number(rawPrice);
+    }
+
+    await db.ref().update(updates);
+    closeEditModal();
+    showToast(`✅ บันทึก "${itemName}" เรียบร้อยแล้ว`);
+  } catch (err) {
+    alert('บันทึกไม่สำเร็จ: ' + err.message);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = '💾 บันทึกข้อมูล';
+  }
+}
+
+// ===== Settings Modal =====
+const DEFAULT_SERVICE_BUTTONS = [
+  { icon: '🙋', label: 'เรียกพนักงาน', message: 'เรียกพนักงานมาที่โต๊ะ', type: 'call' },
+  { icon: '🧊', label: 'ขอน้ำแข็ง / น้ำ', message: 'ขอน้ำแข็ง / น้ำเปล่า', type: 'call' },
+  { icon: '🧻', label: 'ขออุปกรณ์ / ทิชชู่', message: 'ขอช้อนส้อม / ทิชชู่', type: 'call' },
+  { icon: '💰', label: 'ขอเช็กบิล', message: 'ขอเช็กบิล', type: 'bill' }
+];
+let serviceBtnsDraft = [];
+
+function renderServiceBtnsEditor() {
+  const wrap = document.getElementById('setServiceBtnsList');
+  if (!wrap) return;
+  if (serviceBtnsDraft.length === 0) {
+    wrap.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:10px; background:var(--surface-soft); border-radius:10px;">ยังไม่มีปุ่มบริการ กด "+ เพิ่มปุ่ม" ด้านบนครับ</div>';
+    return;
+  }
+  wrap.innerHTML = serviceBtnsDraft.map((b, i) => `
+    <div style="background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px;">
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input class="text-input" style="width:48px; text-align:center; padding:5px; font-size:16px;" type="text" maxlength="4" value="${escHtml(b.icon || '🔔')}" oninput="serviceBtnsDraft[${i}].icon=this.value" title="ไอคอนอิโมจิ">
+        <input class="text-input" style="flex:1; padding:6px 8px; font-size:13px; font-weight:600;" type="text" value="${escHtml(b.label || '')}" placeholder="ชื่อปุ่ม เช่น ขอพริกน้ำปลา" oninput="serviceBtnsDraft[${i}].label=this.value">
+        <button type="button" class="btn" style="padding:4px 7px; font-size:11px;" onclick="moveServiceBtnDraft(${i},-1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button type="button" class="btn" style="padding:4px 7px; font-size:11px;" onclick="moveServiceBtnDraft(${i},1)" ${i === serviceBtnsDraft.length - 1 ? 'disabled' : ''}>▼</button>
+        <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="serviceBtnsDraft.splice(${i},1); renderServiceBtnsEditor();">✕</button>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input class="text-input" style="flex:1; padding:5px 8px; font-size:12px;" type="text" value="${escHtml(b.message || '')}" placeholder="ข้อความแจ้งเตือนไปที่เครื่อง Order" oninput="serviceBtnsDraft[${i}].message=this.value">
+        <select class="text-input" style="width:auto; padding:5px 6px; font-size:11.5px;" onchange="serviceBtnsDraft[${i}].type=this.value">
+          <option value="call" ${b.type !== 'bill' ? 'selected' : ''}>🔔 เรียกทั่วไป</option>
+          <option value="bill" ${b.type === 'bill' ? 'selected' : ''}>💰 ขอเช็กบิล</option>
+        </select>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addServiceBtnDraft() {
+  serviceBtnsDraft.push({ icon: '🔔', label: '', message: '', type: 'call' });
+  renderServiceBtnsEditor();
+}
+function moveServiceBtnDraft(i, delta) {
+  const j = i + delta;
+  if (j < 0 || j >= serviceBtnsDraft.length) return;
+  const tmp = serviceBtnsDraft[i];
+  serviceBtnsDraft[i] = serviceBtnsDraft[j];
+  serviceBtnsDraft[j] = tmp;
+  renderServiceBtnsEditor();
+}
+function resetServiceButtonsDefault() {
+  serviceBtnsDraft = JSON.parse(JSON.stringify(DEFAULT_SERVICE_BUTTONS));
+  renderServiceBtnsEditor();
+}
+function saveServiceButtonsConfig() {
+  const cleaned = serviceBtnsDraft
+    .map(b => ({
+      icon: (b.icon || '🔔').trim() || '🔔',
+      label: (b.label || '').trim(),
+      message: (b.message || b.label || '').trim(),
+      type: b.type === 'bill' ? 'bill' : 'call'
+    }))
+    .filter(b => b.label);
+  if (cleaned.length === 0) { alert('กรุณามีปุ่มบริการอย่างน้อย 1 ปุ่มครับ'); return; }
+  db.ref(BASE_PATH + 'customerServiceButtons').set(cleaned)
+    .then(() => showToast('✅ บันทึกปุ่มเรียกพนักงานแล้ว (อัปเดตหน้าลูกค้าทันที)'))
+    .catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+let welcomeSlidesDraft = [];
+
+function renderWelcomeSlidesEditor() {
+  const wrap = document.getElementById('setSlidesList');
+  if (!wrap) return;
+  if (welcomeSlidesDraft.length === 0) {
+    wrap.innerHTML = '<div style="font-size:12px; color:var(--text-muted); text-align:center; padding:12px; background:var(--surface-soft); border-radius:10px;">ยังไม่มีแผ่นป้ายประกาศ — กดปุ่ม "+ แผ่นโปรโมชั่น / วันหยุด / ประกาศ" ด้านล่างเพื่อเพิ่มได้ครับ</div>';
+    return;
+  }
+  wrap.innerHTML = welcomeSlidesDraft.map((s, i) => {
+    const imgSrc = resolveAdminImgSrc(s.imageUrl || '');
+    return `<div style="background:var(--surface-soft); border:1.5px solid ${s.enabled !== false ? 'var(--border)' : '#ddd'}; opacity:${s.enabled !== false ? '1' : '0.6'}; border-radius:12px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:700; cursor:pointer;">
+          <input type="checkbox" ${s.enabled !== false ? 'checked' : ''} onchange="welcomeSlidesDraft[${i}].enabled=this.checked; renderWelcomeSlidesEditor();"> แผ่น ${i + 1}
+        </label>
+        <input class="text-input" style="flex:1; min-width:120px; padding:5px 8px; font-size:12px; font-weight:600;" type="text" value="${escHtml(s.badge || '')}" placeholder="ป้ายแท็ก เช่น 🎉 โปรโมชั่น" oninput="welcomeSlidesDraft[${i}].badge=this.value">
+        <button type="button" class="btn" style="padding:4px 7px; font-size:11px;" onclick="moveWelcomeSlide(${i},-1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button type="button" class="btn" style="padding:4px 7px; font-size:11px;" onclick="moveWelcomeSlide(${i},1)" ${i === welcomeSlidesDraft.length - 1 ? 'disabled' : ''}>▼</button>
+        <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="welcomeSlidesDraft.splice(${i},1); renderWelcomeSlidesEditor();">✕</button>
+      </div>
+      <div style="display:flex; gap:10px; align-items:flex-start; flex-wrap:wrap;">
+        <div style="width:82px; height:102px; border-radius:8px; border:1px solid var(--border); background:#fff; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          ${imgSrc ? `<img src="${escHtml(imgSrc)}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:22px; opacity:0.35;">🖼️</span>`}
+        </div>
+        <div style="flex:1; min-width:180px; display:flex; flex-direction:column; gap:6px;">
+          <input class="text-input" style="padding:6px 8px; font-size:12.5px; font-weight:600;" type="text" value="${escHtml(s.title || '')}" placeholder="หัวข้อประกาศ (เว้นว่างได้ถ้าใช้รูปอย่างเดียว)" oninput="welcomeSlidesDraft[${i}].title=this.value">
+          <textarea class="text-input" style="padding:6px 8px; font-size:12px; resize:vertical;" rows="2" placeholder="รายละเอียดข้อความ (ไม่บังคับ)" oninput="welcomeSlidesDraft[${i}].text=this.value">${escHtml(s.text || '')}</textarea>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <label class="btn btn-primary" style="padding:5px 10px; font-size:11.5px; cursor:pointer;">
+              📤 อัปโหลดรูปป้าย
+              <input type="file" accept="image/*" style="display:none;" onchange="handleWelcomeSlideImgUpload(${i}, event)">
+            </label>
+            <input class="text-input" style="flex:1; min-width:110px; padding:5px 7px; font-size:11px;" type="text" value="${escHtml(s.imageUrl || '')}" placeholder="หรือวาง URL / images/..." onchange="welcomeSlidesDraft[${i}].imageUrl=this.value.trim(); renderWelcomeSlidesEditor();">
+            ${s.imageUrl ? `<button type="button" class="btn" style="padding:5px 8px; font-size:11px;" onclick="welcomeSlidesDraft[${i}].imageUrl=''; renderWelcomeSlidesEditor();">ลบรูป</button>` : ''}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function addWelcomeSlideDraft(preset) {
+  if (preset === 'promo') {
+    welcomeSlidesDraft.push({ enabled: true, badge: '🎉 โปรโมชั่นพิเศษ', title: '', text: '', imageUrl: '' });
+  } else if (preset === 'holiday') {
+    welcomeSlidesDraft.push({ enabled: true, badge: '📅 แจ้งวันหยุดร้าน', title: 'แจ้งวันหยุดร้าน', text: '', imageUrl: '' });
+  } else {
+    welcomeSlidesDraft.push({ enabled: true, badge: '📢 ประกาศ / ขั้นตอนการสั่ง', title: 'วิธีสั่งอาหารง่ายๆ', text: '1. เลือกเมนูที่ต้องการใส่ตะกร้า\n2. กดยืนยันส่งออเดอร์\n3. ดูสถานะอาหารได้ที่ปุ่ม "ที่สั่งแล้ว" ด้านบน', imageUrl: '' });
+  }
+  renderWelcomeSlidesEditor();
+}
+
+function moveWelcomeSlide(i, delta) {
+  const j = i + delta;
+  if (j < 0 || j >= welcomeSlidesDraft.length) return;
+  const tmp = welcomeSlidesDraft[i];
+  welcomeSlidesDraft[i] = welcomeSlidesDraft[j];
+  welcomeSlidesDraft[j] = tmp;
+  renderWelcomeSlidesEditor();
+}
+
+async function handleWelcomeSlideImgUpload(idx, ev) {
+  const file = ev.target && ev.target.files && ev.target.files[0];
+  if (!file || !welcomeSlidesDraft[idx]) return;
+  try {
+    const imgUrlObj = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = imgUrlObj;
+    });
+    URL.revokeObjectURL(imgUrlObj);
+
+    const maxW = 900, maxH = 1200;
+    const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+    const w = Math.round(img.width * ratio), h = Math.round(img.height * ratio);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(r => canvas.toBlob(b => r(b), 'image/webp', 0.82))
+      || await new Promise(r => canvas.toBlob(b => r(b), 'image/jpeg', 0.82));
+
+    const fname = 'promo_' + Date.now() + '.webp';
+    const cloudName = (localStorage.getItem('cust_cloudinary_name') || '').trim();
+    const cloudPreset = (localStorage.getItem('cust_cloudinary_preset') || '').trim();
+    let finalUrl = '';
+    if (cloudName && cloudPreset && typeof uploadBlobToCloudinary === 'function') {
+      finalUrl = await uploadBlobToCloudinary(blob, fname);
+    } else if (typeof saveBlobToFolderOrDownload === 'function') {
+      await saveBlobToFolderOrDownload(blob, fname);
+      finalUrl = 'images/' + fname;
+    }
+    welcomeSlidesDraft[idx].imageUrl = finalUrl;
+    renderWelcomeSlidesEditor();
+    showToast(`✅ อัปโหลดรูปป้ายแล้ว (~${Math.round(blob.size / 1024)} KB)`);
+  } catch (e) {
+    alert('อัปโหลดรูปป้ายไม่สำเร็จ: ' + e.message);
+  }
+}
+
+function saveStoreAndWelcomeConfig() {
+  const payload = {
+    shopName: document.getElementById('setShopName').value.trim() || 'สมุดเมนูออนไลน์',
+    shopEmoji: document.getElementById('setShopEmoji').value.trim() || '🍽️',
+    bannerText: document.getElementById('setBannerText').value.trim(),
+    welcomeEnabled: document.getElementById('setWelcomeEnabled').checked,
+    showRecommendedSlide: document.getElementById('setShowRecSlide').checked,
+    slides: welcomeSlidesDraft.map(s => ({
+      enabled: s.enabled !== false,
+      badge: (s.badge || '').trim(),
+      title: (s.title || '').trim(),
+      text: (s.text || '').trim(),
+      imageUrl: (s.imageUrl || '').trim()
+    }))
+  };
+  db.ref(BASE_PATH + 'customerStoreConfig').set(payload)
+    .then(() => showToast('✅ บันทึกข้อมูลร้าน & ป้ายประกาศแล้ว (อัปเดตหน้าลูกค้าทันที)'))
+    .catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+function openSettingsModal() {
+  document.getElementById('setPinInput').value = adminPin;
+  document.getElementById('setCloudName').value = localStorage.getItem('cust_cloudinary_name') || '';
+  document.getElementById('setCloudPreset').value = localStorage.getItem('cust_cloudinary_preset') || '';
+  document.getElementById('setShopName').value = storeConfig.shopName || 'สมุดเมนูออนไลน์';
+  document.getElementById('setShopEmoji').value = storeConfig.shopEmoji || '🍽️';
+  document.getElementById('setBannerText').value = storeConfig.bannerText || '';
+  document.getElementById('setWelcomeEnabled').checked = storeConfig.welcomeEnabled !== false;
+  document.getElementById('setShowRecSlide').checked = storeConfig.showRecommendedSlide !== false;
+  const rawSlides = storeConfig.slides;
+  const arrSlides = Array.isArray(rawSlides) ? rawSlides : (rawSlides ? Object.values(rawSlides) : []);
+  welcomeSlidesDraft = JSON.parse(JSON.stringify(arrSlides));
+  renderWelcomeSlidesEditor();
+
+  document.getElementById('settingsModalBackdrop').classList.add('open');
+  db.ref(BASE_PATH + 'customerServiceButtons').once('value').then(snap => {
+    const val = snap.val();
+    const arr = Array.isArray(val) ? val : (val ? Object.values(val) : null);
+    serviceBtnsDraft = arr && arr.length > 0 ? JSON.parse(JSON.stringify(arr)) : JSON.parse(JSON.stringify(DEFAULT_SERVICE_BUTTONS));
+    renderServiceBtnsEditor();
+  });
+}
+function closeSettingsModal() {
+  document.getElementById('settingsModalBackdrop').classList.remove('open');
+}
+function saveAdminPin() {
+  const v = document.getElementById('setPinInput').value.trim();
+  if (!v) { alert('กรุณากรอกรหัสผ่านอย่างน้อย 1 ตัว'); return; }
+  db.ref(BASE_PATH + 'customerAdminConfig/pin').set(v)
+    .then(() => showToast('✅ เปลี่ยนรหัสผ่านเจ้าของร้านแล้ว'))
+    .catch(e => alert(e.message));
+}
+function saveCloudinarySettings() {
+  localStorage.setItem('cust_cloudinary_name', document.getElementById('setCloudName').value.trim());
+  localStorage.setItem('cust_cloudinary_preset', document.getElementById('setCloudPreset').value.trim());
+  showToast('✅ บันทึกค่า Cloudinary แล้ว');
+}
+
+let sgEditingCat = null;
+let sgEditingId = null;
+
+function openSubGroupModal(cat, groupId) {
+  sgEditingCat = cat;
+  sgEditingId = groupId || null;
+  document.getElementById('sgCatTitle').textContent = cat;
+  const existing = sgEditingId && subGroupsMap[sgEditingId] ? subGroupsMap[sgEditingId] : null;
+  document.getElementById('sgTitleInput').value = existing ? (existing.title || '') : '';
+
+  const allItems = menuCategories[cat] || [];
+  const otherGroups = getSubGroupsForCat(cat).filter(g => g.id !== sgEditingId);
+  const usedInOther = new Set(otherGroups.flatMap(g => g.items));
+  const selectedSet = new Set(existing ? existing.items : []);
+
+  const wrap = document.getElementById('sgItemsChecklist');
+  wrap.innerHTML = allItems.map((name, idx) => {
+    const inOther = usedInOther.has(name);
+    const hasPic = !!getImgInfo(name).url;
+    const checked = selectedSet.has(name);
+    return `<label style="display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; background:#fff; border:1px solid var(--border); cursor:${inOther ? 'not-allowed' : 'pointer'}; opacity:${inOther ? '0.45' : '1'};">
+      <input type="checkbox" class="sg-item-cb" value="${escHtml(name)}" ${checked ? 'checked' : ''} ${inOther ? 'disabled' : ''}>
+      <span style="flex:1; font-size:13.5px; font-weight:500;">${escHtml(name)}</span>
+      ${hasPic ? `<span style="font-size:11px; color:#2d8a56; font-weight:600;">🖼️ มีรูป</span>` : ''}
+      ${inOther ? `<span style="font-size:11px; color:#888;">(อยู่กลุ่มอื่นแล้ว)</span>` : ''}
+    </label>`;
+  }).join('');
+
+  document.getElementById('subGroupModalBackdrop').classList.add('open');
+}
+
+function closeSubGroupModal() {
+  document.getElementById('subGroupModalBackdrop').classList.remove('open');
+  sgEditingCat = null;
+  sgEditingId = null;
+}
+
+function saveSubGroupModal() {
+  if (!sgEditingCat) return;
+  const title = document.getElementById('sgTitleInput').value.trim();
+  const checked = Array.from(document.querySelectorAll('#sgItemsChecklist .sg-item-cb:checked')).map(cb => cb.value);
+  if (!title) { alert('กรุณากรอกชื่อการ์ดกลุ่มย่อยครับ'); return; }
+  if (checked.length < 2) { alert('กรุณาติ๊กเลือกอย่างน้อย 2 เมนูครับ'); return; }
+  const coverItem = checked.find(name => !!getImgInfo(name).url) || '';
+  const payload = { cat: sgEditingCat, title, items: checked, coverItem };
+  const ref = sgEditingId
+    ? db.ref(BASE_PATH + 'customerSubGroups/' + sgEditingId)
+    : db.ref(BASE_PATH + 'customerSubGroups').push();
+  ref.set(payload).then(() => {
+    closeSubGroupModal();
+    showToast(`🧩 บันทึกกลุ่มย่อย "${title}" แล้ว`);
+  }).catch(e => alert('บันทึกไม่สำเร็จ: ' + e.message));
+}
+
+function deleteSubGroup(id, title) {
+  if (!confirm(`แยกกลุ่มย่อย "${title}" กลับเป็นการ์ดเดี่ยวปกติ?`)) return;
+  db.ref(BASE_PATH + 'customerSubGroups/' + id).remove()
+    .then(() => showToast(`แยกกลุ่มย่อย "${title}" แล้ว`))
+    .catch(e => alert(e.message));
+}
+
+window.addEventListener('load', () => {
+  initPinAuth();
+  initFirebase();
+});
+</script>
+</body>
+</html>
