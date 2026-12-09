@@ -6,10 +6,12 @@
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="images/shop-logo.png">
+<link rel="apple-touch-icon" href="images/shop-logo.png">
 <title>สมุดเมนูออนไลน์ — สั่งอาหาร</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@500;600;700&display=swap" rel="stylesheet">
 <!-- Firebase SDK v8 (เดียวกับระบบ Order/POS เดิม) -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -17,12 +19,12 @@
 :root {
   --bg: #F6F5F2;
   --surface: #FFFFFF;
-  --surface-soft: #F1EFEA;
-  --text: #1C1917;
-  --text-secondary: #57534E;
-  --text-muted: #78716C;
+  --surface-soft: #EFECE6;
+  --text: #141210;
+  --text-secondary: #2E2A27;
+  --text-muted: #524C46;
   --primary: #B83B14;
-  --primary-dark: #9A2F0E;
+  --primary-dark: #932B0B;
   --primary-light: #FDF1EC;
   --accent: #15803D;
   --accent-light: #ECFDF3;
@@ -31,22 +33,23 @@
   --warn: #B45309;
   --warn-light: #FFFBEB;
   --danger: #DC2626;
-  --border: rgba(28, 25, 23, 0.09);
-  --border-strong: rgba(28, 25, 23, 0.16);
-  --shadow-xs: 0 1px 2px rgba(28, 25, 23, 0.05);
-  --shadow-sm: 0 2px 8px rgba(28, 25, 23, 0.06);
-  --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.09);
-  --shadow-lg: 0 14px 36px rgba(28, 25, 23, 0.18);
+  --border: rgba(20, 18, 16, 0.11);
+  --border-strong: rgba(20, 18, 16, 0.20);
+  --shadow-xs: 0 1px 3px rgba(20, 18, 16, 0.06);
+  --shadow-sm: 0 2px 10px rgba(20, 18, 16, 0.07);
+  --shadow-md: 0 8px 24px rgba(20, 18, 16, 0.10);
+  --shadow-lg: 0 14px 36px rgba(20, 18, 16, 0.20);
   --radius: 14px;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; font-size: 16px; }
 body {
   margin: 0;
   font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  font-weight: 500;
   background: var(--bg);
   color: var(--text);
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
   overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -55,136 +58,141 @@ body {
 body.modal-open { overflow: hidden; }
 button, input, textarea { font-family: inherit; }
 .ico {
-  width: 16px; height: 16px; display: inline-block; vertical-align: -2px;
-  flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.9;
+  width: 18px; height: 18px; display: inline-block; vertical-align: -3px;
+  flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 2.1;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.ico-lg { width: 20px; height: 20px; }
+.ico-lg { width: 22px; height: 22px; }
 
 /* ===== Header ===== */
 .app-header {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  padding: max(10px, env(safe-area-inset-top, 10px)) 14px 8px;
+  padding: max(10px, env(safe-area-inset-top, 10px)) 14px 10px;
 }
 .header-top {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand-logo {
-  width: 38px; height: 38px; border-radius: 10px;
-  background: var(--text);
-  color: #fff; display: flex; align-items: center; justify-content: center;
-  font-size: 18px; flex-shrink: 0;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: #FFFFFF;
+  border: 1.5px solid var(--border-strong);
+  color: var(--text); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0; overflow: hidden; padding: 2px;
+  box-shadow: var(--shadow-xs);
+}
+.brand-logo img {
+  width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%;
 }
 .brand-title {
-  font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
+  font-size: 18.5px; font-weight: 700; letter-spacing: -0.01em;
   line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .table-pill {
   display: inline-flex; align-items: center; gap: 5px;
-  background: var(--surface-soft); color: var(--text-secondary);
-  font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px;
-  margin-top: 2px;
+  background: var(--primary-light); color: var(--primary-dark);
+  border: 1px solid rgba(184, 59, 20, 0.22);
+  font-size: 13.5px; font-weight: 700; padding: 2px 10px; border-radius: 7px;
+  margin-top: 3px;
 }
 .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .icon-pill-btn {
-  border: 1px solid var(--border-strong); background: var(--surface);
-  color: var(--text); border-radius: 10px; padding: 7px 10px;
-  min-height: 36px;
-  font-size: 12.5px; font-weight: 600; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px;
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  color: var(--text); border-radius: 10px; padding: 8px 12px;
+  min-height: 40px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
   position: relative; transition: background 0.14s, transform 0.1s;
 }
 .icon-pill-btn:active { transform: scale(0.96); background: var(--surface-soft); }
 .icon-pill-btn.primary-soft {
-  background: var(--primary-light); border-color: rgba(184, 59, 20, 0.24); color: var(--primary-dark);
+  background: var(--primary-light); border-color: rgba(184, 59, 20, 0.30); color: var(--primary-dark);
 }
 .badge-dot {
-  background: var(--primary); color: #fff; font-size: 11px; font-weight: 700;
-  min-width: 18px; height: 18px; border-radius: 999px;
-  display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+  background: var(--primary); color: #fff; font-size: 12.5px; font-weight: 700;
+  min-width: 21px; height: 21px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 6px;
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 410px) {
+@media (max-width: 420px) {
   .app-header { padding-left: 11px; padding-right: 11px; }
   .header-top { gap: 6px; }
   .brand-wrap { gap: 8px; }
-  .brand-logo { width: 34px; height: 34px; border-radius: 9px; font-size: 16px; }
-  .brand-title { font-size: 14.5px; }
-  .table-pill { font-size: 11px; padding: 1px 7px; }
+  .brand-logo { width: 40px; height: 40px; }
+  .brand-title { font-size: 16.5px; }
+  .table-pill { font-size: 12.5px; padding: 2px 8px; }
   .header-actions { gap: 4px; }
-  .icon-pill-btn { padding: 6px 8px; font-size: 11.5px; min-height: 34px; border-radius: 9px; gap: 4px; }
+  .icon-pill-btn { padding: 7px 9px; font-size: 13px; min-height: 38px; border-radius: 9px; gap: 4px; }
 }
 
 /* ===== Search & Category Tabs ===== */
-.search-wrap { margin-top: 9px; position: relative; }
+.search-wrap { margin-top: 10px; position: relative; }
 .search-input {
-  width: 100%; padding: 9px 36px 9px 38px; border-radius: 10px;
-  border: 1px solid var(--border); background: var(--surface-soft);
-  font-size: 16px; color: var(--text); outline: none;
+  width: 100%; padding: 11px 40px 11px 40px; border-radius: 11px;
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  font-size: 16.5px; font-weight: 600; color: var(--text); outline: none;
   transition: border-color 0.15s, background 0.15s;
 }
-@media (min-width: 640px) { .search-input { font-size: 14px; } }
-.search-input::placeholder { color: var(--text-muted); }
+.search-input::placeholder { color: var(--text-muted); font-weight: 500; }
 .search-input:focus { border-color: var(--text); background: #fff; }
 .search-icon {
-  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
-  color: var(--text-muted); display: flex; align-items: center; pointer-events: none;
+  position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+  color: var(--text-secondary); display: flex; align-items: center; pointer-events: none;
 }
 .search-clear {
-  position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
-  background: #A8A29E; color: #fff; border: none; width: 22px; height: 22px;
-  border-radius: 50%; font-size: 11px; cursor: pointer; display: none;
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  background: #78716C; color: #fff; border: none; width: 24px; height: 24px;
+  border-radius: 50%; font-size: 12px; font-weight: 700; cursor: pointer; display: none;
   align-items: center; justify-content: center;
 }
 
 .cat-tabs {
-  display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px;
+  display: flex; gap: 7px; overflow-x: auto; padding: 11px 0 4px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
 }
 .cat-tabs::-webkit-scrollbar { display: none; }
 @media (min-width: 768px) {
-  .cat-tabs { flex-wrap: wrap; overflow-x: visible; gap: 7px; }
-  .cat-section { scroll-margin-top: 195px; }
+  .cat-tabs { flex-wrap: wrap; overflow-x: visible; gap: 8px; }
+  .cat-section { scroll-margin-top: 215px; }
 }
 .cat-tab {
-  flex-shrink: 0; border: 1px solid var(--border); background: var(--surface);
-  color: var(--text-secondary); padding: 6px 13px; border-radius: 8px;
-  font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s;
+  flex-shrink: 0; border: 1.5px solid var(--border-strong); background: var(--surface);
+  color: var(--text-secondary); padding: 8px 15px; border-radius: 9px;
+  font-size: 15.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
   white-space: nowrap;
 }
 .cat-tab.active {
-  background: var(--text); color: #fff; border-color: var(--text); font-weight: 600;
+  background: var(--text); color: #fff; border-color: var(--text); font-weight: 700;
 }
 
 /* ===== Menu Grid ===== */
-.menu-container { max-width: 920px; margin: 0 auto; padding: 14px 14px 20px; }
-.cat-section { margin-bottom: 26px; scroll-margin-top: 156px; }
+.menu-container { max-width: 940px; margin: 0 auto; padding: 16px 14px 24px; }
+.cat-section { margin-bottom: 28px; scroll-margin-top: 172px; }
 .cat-heading {
-  font-size: 17px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 11px;
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 12px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   color: var(--text);
 }
-.cat-count { font-size: 12px; font-weight: 500; color: var(--text-muted); flex-shrink: 0; }
+.cat-count { font-size: 14px; font-weight: 600; color: var(--text-muted); flex-shrink: 0; }
 
 .menu-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 11px;
+  gap: 12px;
 }
 @media (min-width: 640px) {
-  .menu-grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .menu-grid { grid-template-columns: repeat(3, 1fr); gap: 15px; }
 }
 
 .menu-card {
   background: var(--surface); border-radius: var(--radius);
-  border: 1px solid var(--border); overflow: hidden;
+  border: 1.5px solid var(--border); overflow: hidden;
   box-shadow: var(--shadow-xs); display: flex; flex-direction: column;
   cursor: pointer; transition: transform 0.12s ease, box-shadow 0.15s ease;
   position: relative;
@@ -200,30 +208,30 @@ button, input, textarea { font-family: inherit; }
   width: 100%; height: 100%; object-fit: cover; display: block;
 }
 .menu-placeholder {
-  color: #C7C2BA; display: flex; align-items: center; justify-content: center; user-select: none;
+  color: #B8B2A8; display: flex; align-items: center; justify-content: center; user-select: none;
 }
 .sold-out-badge {
-  position: absolute; inset: 0; background: rgba(28, 25, 23, 0.58);
-  color: #fff; font-weight: 600; font-size: 13px; letter-spacing: 0.01em;
+  position: absolute; inset: 0; background: rgba(20, 18, 16, 0.64);
+  color: #fff; font-weight: 700; font-size: 15px;
   display: flex; align-items: center; justify-content: center;
   backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
 }
 .qty-badge-card {
   position: absolute; top: 8px; right: 8px;
-  background: var(--text); color: #fff; font-size: 12px; font-weight: 700;
-  min-width: 24px; height: 24px; border-radius: 999px; padding: 0 7px;
+  background: var(--text); color: #fff; font-size: 14px; font-weight: 700;
+  min-width: 28px; height: 28px; border-radius: 999px; padding: 0 8px;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
   font-variant-numeric: tabular-nums;
 }
-.menu-body { padding: 10px 11px 11px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
-.menu-name { font-size: 14.5px; font-weight: 600; line-height: 1.35; margin-bottom: 4px; color: var(--text); }
-.menu-opt-hint { font-size: 11.5px; color: var(--text-muted); margin-bottom: 6px; }
-.menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 4px; }
-.menu-price { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.menu-body { padding: 12px 12px 13px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.menu-name { font-size: 17px; font-weight: 700; line-height: 1.36; margin-bottom: 5px; color: var(--text); }
+.menu-opt-hint { font-size: 13.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+.menu-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 6px; }
+.menu-price { font-size: 18px; font-weight: 700; color: var(--primary-dark); font-variant-numeric: tabular-nums; }
 .add-quick-btn {
-  width: 32px; height: 32px; border-radius: 9px; border: none;
-  background: var(--primary); color: #fff; font-size: 19px; font-weight: 600; line-height: 1;
+  width: 38px; height: 38px; border-radius: 10px; border: none;
+  background: var(--primary); color: #fff; font-size: 23px; font-weight: 700; line-height: 1;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
   transition: transform 0.1s, background 0.14s;
 }
@@ -240,24 +248,24 @@ button, input, textarea { font-family: inherit; }
 .cart-bar {
   max-width: 600px; margin: 0 auto; pointer-events: auto;
   background: var(--text);
-  color: #fff; border-radius: 14px; padding: 14px 16px;
+  color: #fff; border-radius: 14px; padding: 15px 18px;
   display: flex; align-items: center; justify-content: space-between;
   box-shadow: var(--shadow-lg); cursor: pointer;
   transition: transform 0.12s;
 }
 .cart-bar:active { transform: scale(0.985); }
-.cart-bar-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+.cart-bar-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
 .cart-count-pill {
-  background: var(--primary); color: #fff; padding: 2px 9px; border-radius: 6px;
-  font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--primary); color: #fff; padding: 3px 10px; border-radius: 7px;
+  font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
 }
-.cart-bar-total { font-size: 16.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cart-bar-total { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* ===== Featured Full-Width Group Card ===== */
 .group-featured-card {
   background: var(--surface);
   border-radius: 16px;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
@@ -271,7 +279,7 @@ button, input, textarea { font-family: inherit; }
 .group-featured-thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 220px;
+  max-height: 230px;
   background: var(--surface-soft);
   position: relative;
   overflow: hidden;
@@ -284,31 +292,31 @@ button, input, textarea { font-family: inherit; }
 }
 .group-featured-tag {
   position: absolute; top: 10px; left: 10px;
-  background: rgba(28, 25, 23, 0.78); color: #fff;
+  background: rgba(20, 18, 16, 0.84); color: #fff;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  font-size: 11.5px; font-weight: 600;
-  padding: 4px 10px; border-radius: 6px;
+  font-size: 13px; font-weight: 700;
+  padding: 5px 11px; border-radius: 7px;
 }
 .group-featured-body {
-  padding: 14px 15px 15px;
-  display: flex; flex-direction: column; gap: 10px; flex: 1;
+  padding: 15px 16px 16px;
+  display: flex; flex-direction: column; gap: 11px; flex: 1;
 }
 .group-featured-top {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
 }
-.group-featured-title { font-size: 17.5px; font-weight: 700; line-height: 1.25; color: var(--text); }
+.group-featured-title { font-size: 21px; font-weight: 700; line-height: 1.28; color: var(--text); }
 .group-featured-price {
-  font-size: 16px; font-weight: 700; color: var(--primary-dark); white-space: nowrap;
+  font-size: 19px; font-weight: 700; color: var(--primary-dark); white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .group-variant-pills {
-  display: flex; flex-wrap: wrap; gap: 6px;
+  display: flex; flex-wrap: wrap; gap: 7px;
 }
 .group-variant-pill {
-  font-size: 12px; font-weight: 500;
-  background: var(--surface-soft); color: var(--text-secondary);
-  border: 1px solid var(--border);
-  padding: 3px 9px; border-radius: 6px;
+  font-size: 14.5px; font-weight: 600;
+  background: var(--surface-soft); color: var(--text);
+  border: 1px solid var(--border-strong);
+  padding: 5px 12px; border-radius: 8px;
 }
 .group-variant-pill.is-soldout {
   text-decoration: line-through; opacity: 0.45;
@@ -316,29 +324,29 @@ button, input, textarea { font-family: inherit; }
 .group-featured-cta {
   margin-top: auto;
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding-top: 10px; border-top: 1px solid var(--border);
+  padding-top: 11px; border-top: 1px solid var(--border);
 }
-.group-featured-hint { font-size: 12px; color: var(--text-muted); }
+.group-featured-hint { font-size: 14px; font-weight: 600; color: var(--text-muted); }
 .group-featured-btn {
-  border: none; border-radius: 9px;
+  border: none; border-radius: 10px;
   background: var(--primary);
-  color: #fff; font-size: 13px; font-weight: 600;
-  padding: 8px 15px; cursor: pointer;
+  color: #fff; font-size: 15px; font-weight: 700;
+  padding: 10px 18px; cursor: pointer;
 }
 @media (min-width: 640px) {
-  .group-featured-card { flex-direction: row; min-height: 204px; }
+  .group-featured-card { flex-direction: row; min-height: 216px; }
   .group-featured-thumb { width: 44%; max-height: none; aspect-ratio: auto; }
-  .group-featured-body { width: 56%; padding: 18px 20px; }
+  .group-featured-body { width: 56%; padding: 18px 22px; }
 }
 .variant-chip {
-  border: 1.5px solid var(--border-strong); background: var(--surface);
-  color: var(--text); padding: 9px 13px; border-radius: 10px;
-  font-size: 13.5px; font-weight: 500; cursor: pointer; transition: all 0.14s;
-  display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
+  border: 2px solid var(--border-strong); background: var(--surface);
+  color: var(--text); padding: 10px 15px; border-radius: 11px;
+  font-size: 15.5px; font-weight: 600; cursor: pointer; transition: all 0.14s;
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px;
 }
 .variant-chip.selected {
   border-color: var(--primary); background: var(--primary-light);
-  color: var(--primary-dark); font-weight: 600;
+  color: var(--primary-dark); font-weight: 700;
 }
 .variant-chip.is-soldout {
   opacity: 0.42; text-decoration: line-through; cursor: not-allowed; background: var(--surface-soft);
@@ -347,7 +355,7 @@ button, input, textarea { font-family: inherit; }
 /* ===== Bottom Sheet / Modals ===== */
 .sheet-backdrop {
   position: fixed; inset: 0; z-index: 60;
-  background: rgba(28, 25, 23, 0.52);
+  background: rgba(20, 18, 16, 0.56);
   backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
   display: none; align-items: flex-end; justify-content: center;
 }
@@ -360,24 +368,24 @@ button, input, textarea { font-family: inherit; }
   position: relative;
 }
 .sheet::before {
-  content: ''; display: block; width: 36px; height: 4px;
+  content: ''; display: block; width: 40px; height: 4px;
   border-radius: 99px; background: #D6D3D1; margin: 8px auto 0; flex-shrink: 0;
 }
 @media (min-width: 640px) {
   .sheet-backdrop { align-items: center; padding: 16px; }
-  .sheet { border-radius: 18px; max-height: 85dvh; }
+  .sheet { border-radius: 18px; max-height: 86dvh; }
   .sheet::before { display: none; }
 }
 @keyframes slideUp { from { transform: translateY(32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
 .sheet-header {
-  padding: 12px 18px 13px; border-bottom: 1px solid var(--border);
+  padding: 13px 18px 14px; border-bottom: 1px solid var(--border);
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.sheet-title { font-size: 16.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+.sheet-title { font-size: 19px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; line-height: 1.3; }
 .sheet-close {
-  width: 34px; height: 34px; border-radius: 50%; border: none;
-  background: var(--surface-soft); color: var(--text-secondary); font-size: 16px; cursor: pointer;
+  width: 38px; height: 38px; border-radius: 50%; border: none;
+  background: var(--surface-soft); color: var(--text); font-size: 18px; font-weight: 700; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .sheet-close:active { background: #E7E5E4; }
@@ -386,54 +394,53 @@ button, input, textarea { font-family: inherit; }
   -webkit-overflow-scrolling: touch;
 }
 .sheet-footer {
-  padding: 12px 18px max(14px, env(safe-area-inset-bottom, 14px));
+  padding: 13px 18px max(15px, env(safe-area-inset-bottom, 15px));
   border-top: 1px solid var(--border);
   background: #fff; display: flex; align-items: center; gap: 12px;
 }
 
 .item-hero-img {
-  width: 100%; max-height: 210px; object-fit: cover; border-radius: 12px;
+  width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px;
   margin-bottom: 12px; background: var(--surface-soft); display: block;
 }
-.opt-group { margin-top: 16px; }
-.opt-group-title { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; }
-.opt-group-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; }
-.opt-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt-group { margin-top: 18px; }
+.opt-group-title { font-size: 16.5px; font-weight: 700; margin-bottom: 9px; display: flex; justify-content: space-between; align-items: baseline; }
+.opt-group-sub { font-size: 13.5px; color: var(--text-muted); font-weight: 600; }
+.opt-list { display: flex; flex-wrap: wrap; gap: 9px; }
 .opt-chip {
-  border: 1.5px solid var(--border-strong); background: var(--surface);
-  color: var(--text); padding: 8px 13px; border-radius: 10px;
-  font-size: 13.5px; cursor: pointer; transition: all 0.14s; min-height: 38px;
+  border: 2px solid var(--border-strong); background: var(--surface);
+  color: var(--text); padding: 10px 15px; border-radius: 11px;
+  font-size: 15.5px; font-weight: 600; cursor: pointer; transition: all 0.14s; min-height: 44px;
 }
 .opt-chip.selected {
   border-color: var(--primary); background: var(--primary-light);
-  color: var(--primary-dark); font-weight: 600;
+  color: var(--primary-dark); font-weight: 700;
 }
 
 .note-input {
-  width: 100%; border: 1.5px solid var(--border-strong); border-radius: 10px;
-  padding: 10px 12px; font-size: 16px; margin-top: 6px; resize: none; outline: none;
+  width: 100%; border: 1.5px solid var(--border-strong); border-radius: 11px;
+  padding: 11px 13px; font-size: 16.5px; font-weight: 500; margin-top: 6px; resize: none; outline: none;
   color: var(--text); background: var(--surface);
 }
-@media (min-width: 640px) { .note-input { font-size: 14px; } }
 .note-input:focus { border-color: var(--text); }
 
 .qty-stepper {
-  display: inline-flex; align-items: center; gap: 8px;
-  background: var(--surface-soft); padding: 4px 6px; border-radius: 10px;
+  display: inline-flex; align-items: center; gap: 9px;
+  background: var(--surface-soft); padding: 5px 7px; border-radius: 11px;
 }
 .qty-btn {
-  width: 34px; height: 34px; border-radius: 8px; border: none;
-  background: #fff; color: var(--text); font-size: 18px; font-weight: 600;
+  width: 38px; height: 38px; border-radius: 9px; border: none;
+  background: #fff; color: var(--text); font-size: 21px; font-weight: 700;
   cursor: pointer; box-shadow: var(--shadow-xs);
   display: inline-flex; align-items: center; justify-content: center;
 }
 .qty-btn:active { background: #E7E5E4; }
-.qty-val { min-width: 24px; text-align: center; font-weight: 700; font-size: 15.5px; font-variant-numeric: tabular-nums; }
+.qty-val { min-width: 26px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
 
 .btn-primary {
-  flex: 1; border: none; border-radius: 12px; padding: 13px 18px; min-height: 46px;
+  flex: 1; border: none; border-radius: 12px; padding: 14px 18px; min-height: 50px;
   background: var(--primary);
-  color: #fff; font-size: 15px; font-weight: 600; cursor: pointer;
+  color: #fff; font-size: 17px; font-weight: 700; cursor: pointer;
   transition: background 0.14s, transform 0.1s;
 }
 .btn-primary:active { transform: scale(0.99); background: var(--primary-dark); }
@@ -442,31 +449,31 @@ button, input, textarea { font-family: inherit; }
 /* ===== Cart & Tracker Items ===== */
 .cart-row {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
-  padding: 12px 0; border-bottom: 1px solid var(--border);
+  padding: 13px 0; border-bottom: 1px solid var(--border);
 }
 .cart-row:last-child { border-bottom: none; }
-.cart-row-name { font-size: 14.5px; font-weight: 600; color: var(--text); line-height: 1.35; }
-.cart-row-cmt { font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
-.cart-row-price { font-size: 14px; font-weight: 700; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.cart-row-name { font-size: 16.5px; font-weight: 700; color: var(--text); line-height: 1.36; }
+.cart-row-cmt { font-size: 14px; font-weight: 600; color: var(--text-muted); margin-top: 3px; }
+.cart-row-price { font-size: 16px; font-weight: 700; color: var(--primary-dark); margin-top: 4px; font-variant-numeric: tabular-nums; }
 
 .status-pill {
   display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
-  font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px;
+  font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 7px;
 }
 .st-await { background: var(--warn-light); color: var(--warn); }
 .st-cook { background: var(--info-light); color: var(--info); }
 .st-ready { background: var(--accent-light); color: var(--accent); }
 
-.service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.service-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .service-btn {
-  border: 1px solid var(--border-strong); background: var(--surface);
-  border-radius: 12px; padding: 16px 12px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; gap: 7px;
-  font-size: 13.5px; font-weight: 600; color: var(--text);
+  border: 1.5px solid var(--border-strong); background: var(--surface);
+  border-radius: 12px; padding: 18px 12px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  font-size: 15.5px; font-weight: 700; color: var(--text);
   transition: background 0.14s, border-color 0.14s;
 }
 .service-btn:active { background: var(--primary-light); border-color: var(--primary); }
-.service-ico { font-size: 24px; line-height: 1; }
+.service-ico { font-size: 26px; line-height: 1; }
 
 /* ===== Lock / Error State ===== */
 .lock-screen {
@@ -476,17 +483,17 @@ button, input, textarea { font-family: inherit; }
 .lock-screen.show { display: flex; }
 .lock-card {
   background: #fff; border: 1px solid var(--border); border-radius: 18px;
-  padding: 32px 24px; max-width: 360px; width: 100%; box-shadow: var(--shadow-sm);
+  padding: 32px 24px; max-width: 380px; width: 100%; box-shadow: var(--shadow-sm);
 }
-.lock-emoji { font-size: 42px; margin-bottom: 12px; line-height: 1; }
-.lock-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
-.lock-desc { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+.lock-emoji { font-size: 46px; margin-bottom: 12px; line-height: 1; }
+.lock-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+.lock-desc { font-size: 15.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.6; }
 
 /* ===== Toast ===== */
 .toast {
-  position: fixed; top: max(68px, calc(env(safe-area-inset-top, 0px) + 60px)); left: 50%; transform: translateX(-50%);
-  background: rgba(28, 25, 23, 0.94); color: #fff; padding: 10px 16px;
-  border-radius: 10px; font-size: 13px; font-weight: 500;
+  position: fixed; top: max(70px, calc(env(safe-area-inset-top, 0px) + 62px)); left: 50%; transform: translateX(-50%);
+  background: rgba(20, 18, 16, 0.95); color: #fff; padding: 11px 18px;
+  border-radius: 11px; font-size: 15px; font-weight: 600;
   z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.18s;
   max-width: calc(100vw - 28px); text-align: center; box-shadow: var(--shadow-md);
 }
@@ -494,65 +501,113 @@ button, input, textarea { font-family: inherit; }
 
 /* ===== Store Banner & Recommended Badge ===== */
 .store-banner {
-  background: #1C1917;
-  color: #F5F5F4;
-  font-size: 12.5px;
-  font-weight: 500;
-  padding: 7px 14px;
+  background: #141210;
+  color: #FFFFFF;
+  font-size: 14.5px;
+  font-weight: 600;
+  padding: 8px 14px;
   text-align: center;
   line-height: 1.45;
   display: none;
 }
-.rec-star-badge {
-  position: absolute; top: 8px; left: 8px;
-  background: rgba(28, 25, 23, 0.82);
-  color: #FDE68A; font-size: 11px; font-weight: 600;
-  padding: 3px 8px; border-radius: 6px;
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+.menu-card.is-rec {
+  border-color: rgba(234, 88, 12, 0.34);
+  box-shadow: 0 3px 12px rgba(194, 65, 12, 0.09);
 }
+.rec-star-badge {
+  position: absolute; top: 8px; left: 8px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 5px;
+  max-width: calc(100% - 46px);
+  font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: 0.01em;
+  padding: 5.5px 10.5px 5.5px 8.5px; border-radius: 999px;
+  background: linear-gradient(135deg, #DC2626 0%, #EA580C 60%, #D97706 100%);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.94);
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.44), 0 1px 3px rgba(0, 0, 0, 0.28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.26);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rec-star-badge svg {
+  width: 14px; height: 14px; flex-shrink: 0;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+}
+.rec-star-badge .rec-badge-txt {
+  overflow: hidden; text-overflow: ellipsis;
+}
+/* แบบที่ 2: ริบบิ้นทองพรีเมียมคาดมุม */
+.rec-star-badge.style-gold_ribbon {
+  top: 0; left: 0;
+  border-radius: 0 0 13px 0;
+  padding: 6.5px 12px 6.5px 9.5px;
+  background: linear-gradient(135deg, #FEF08A 0%, #FBBF24 45%, #D97706 100%);
+  color: #451A03;
+  border: none;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.38);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.rec-star-badge.style-gold_ribbon svg { filter: none; }
+/* แบบที่ 3: ป้ายไฟขายดีต้องลอง */
+.rec-star-badge.style-bestseller_fire {
+  border-radius: 8px 14px 14px 3px;
+  background: linear-gradient(135deg, #991B1B 0%, #DC2626 52%, #F97316 100%);
+  color: #FFFFFF;
+  border: 1.5px solid #FDE047;
+  box-shadow: 0 4px 12px rgba(153, 27, 27, 0.48), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+/* แบบที่ 4: ป้ายขาวครีมขอบทอง เชฟการันตี */
+.rec-star-badge.style-chef_ivory {
+  background: #FFFBEB;
+  color: #B91C1C;
+  border: 2px solid #F59E0B;
+  box-shadow: 0 4px 12px rgba(20, 18, 16, 0.28);
+  text-shadow: none;
+}
+.rec-star-badge.style-chef_ivory svg { filter: none; }
 
 /* ===== Multi-Step Welcome Popup ===== */
 .welcome-backdrop {
   position: fixed; inset: 0; z-index: 75;
-  background: rgba(28, 25, 23, 0.68);
+  background: rgba(20, 18, 16, 0.68);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   display: none; align-items: center; justify-content: center; padding: 14px;
 }
 .welcome-backdrop.open { display: flex; }
 .welcome-card {
-  background: #fff; width: 100%; max-width: 430px; max-height: 90dvh; max-height: 90vh;
+  background: #fff; width: 100%; max-width: 440px; max-height: 90dvh; max-height: 90vh;
   border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.34);
   animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .welcome-head {
-  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  padding: 13px 16px; border-bottom: 1px solid var(--border);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
 .welcome-badge {
   display: inline-flex; align-items: center; gap: 5px;
   background: var(--surface-soft); color: var(--text);
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 6px;
+  font-size: 13.5px; font-weight: 700; padding: 5px 11px; border-radius: 7px;
 }
 .welcome-skip {
-  border: none; background: transparent; color: var(--text-muted);
-  font-size: 12.5px; font-weight: 600; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+  border: none; background: var(--surface-soft); color: var(--text-secondary);
+  font-size: 14px; font-weight: 700; padding: 7px 12px; border-radius: 8px; cursor: pointer;
 }
-.welcome-skip:active { background: var(--surface-soft); }
+.welcome-skip:active { background: #E5E0D8; }
 .welcome-body {
-  padding: 14px 16px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
+  padding: 15px 16px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
 }
 .welcome-poster {
   width: 100%; max-height: 55dvh; object-fit: contain; border-radius: 12px;
   background: var(--surface-soft); display: block; margin-bottom: 12px;
 }
-.welcome-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
-.welcome-text { font-size: 14px; color: var(--text-secondary); line-height: 1.65; white-space: pre-line; }
+.welcome-title { font-size: 19.5px; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.welcome-text { font-size: 15.5px; font-weight: 500; color: var(--text-secondary); line-height: 1.65; white-space: pre-line; }
 .welcome-rec-grid {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px;
 }
 .welcome-rec-item {
-  border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+  border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden;
   background: var(--surface); display: flex; flex-direction: column;
 }
 .welcome-rec-thumb {
@@ -560,22 +615,22 @@ button, input, textarea { font-family: inherit; }
   position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .welcome-rec-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.welcome-rec-info { padding: 8px 9px 9px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.welcome-rec-name { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--text); }
+.welcome-rec-info { padding: 9px 10px 10px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.welcome-rec-name { font-size: 15px; font-weight: 700; line-height: 1.32; color: var(--text); }
 .welcome-rec-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; gap: 4px; }
-.welcome-rec-price { font-size: 13.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.welcome-rec-price { font-size: 15.5px; font-weight: 700; color: var(--primary-dark); font-variant-numeric: tabular-nums; }
 .welcome-rec-add {
-  border: none; border-radius: 7px; background: var(--primary); color: #fff;
-  font-size: 11.5px; font-weight: 600; padding: 5px 10px; cursor: pointer;
+  border: none; border-radius: 8px; background: var(--primary); color: #fff;
+  font-size: 13.5px; font-weight: 700; padding: 6px 11px; cursor: pointer;
 }
 .welcome-foot {
   padding: 12px 16px max(12px, env(safe-area-inset-bottom, 12px));
   border-top: 1px solid var(--border); background: #fff;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
-.welcome-dots { display: flex; gap: 5px; align-items: center; }
-.welcome-dot { width: 6px; height: 6px; border-radius: 999px; background: #D6D3D1; transition: all 0.2s; }
-.welcome-dot.active { width: 18px; background: var(--text); }
+.welcome-dots { display: flex; gap: 6px; align-items: center; }
+.welcome-dot { width: 7px; height: 7px; border-radius: 999px; background: #D6D3D1; transition: all 0.2s; }
+.welcome-dot.active { width: 20px; background: var(--text); }
 </style>
 </head>
 <body>
@@ -587,7 +642,7 @@ button, input, textarea { font-family: inherit; }
 <header class="app-header" id="appHeader" style="display:none;">
   <div class="header-top">
     <div class="brand-wrap">
-      <div class="brand-logo" id="brandLogo">🍽️</div>
+      <div class="brand-logo" id="brandLogo"><img src="images/shop-logo.png" alt="โลโก้ร้าน"></div>
       <div style="min-width:0;">
         <div class="brand-title" id="brandTitle">สมุดเมนูออนไลน์</div>
         <div class="table-pill" id="tableBadge">โต๊ะ —</div>
@@ -728,7 +783,7 @@ button, input, textarea { font-family: inherit; }
     </div>
     <div class="sheet-body">
       <div class="service-grid" id="serviceButtonsGrid"></div>
-      <p style="font-size:12px; color:var(--text-muted); text-align:center; margin-top:14px; line-height:1.5;">
+      <p style="font-size:14px; font-weight:500; color:var(--text-secondary); text-align:center; margin-top:16px; line-height:1.55;">
         หากต้องการแก้ไขหรือยกเลิกรายการที่สั่งไปแล้ว กรุณากด "เรียกพนักงาน" เพื่อแจ้งพนักงานที่โต๊ะครับ
       </p>
     </div>
@@ -960,6 +1015,8 @@ function initListeners() {
     storeConfig = snap.val() || {};
     _storeConfigLoaded = true;
     renderStoreBranding();
+    renderMenuAll();
+    if (document.getElementById('welcomeModalBackdrop').classList.contains('open')) renderWelcomeSlide();
     maybeShowWelcomePopup();
   });
   db.ref(BASE_PATH + 'customerCatDisplayNames').on('value', snap => {
@@ -1022,14 +1079,13 @@ const BRAND_DEFAULT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill=
 
 function renderStoreBranding() {
   const name = (storeConfig.shopName || '').trim() || 'สมุดเมนูออนไลน์';
-  const emoji = (storeConfig.shopEmoji || '').trim();
+  const logoUrl = (storeConfig.shopLogoUrl || '').trim() || 'images/shop-logo.png';
   const banner = (storeConfig.bannerText || '').trim();
   const logoEl = document.getElementById('brandLogo');
   const titleEl = document.getElementById('brandTitle');
   const bannerEl = document.getElementById('storeBannerStrip');
   if (logoEl) {
-    if (!emoji || emoji === '🍽️') logoEl.innerHTML = BRAND_DEFAULT_SVG;
-    else logoEl.textContent = emoji;
+    logoEl.innerHTML = `<img src="${escHtml(resolveImgSrc(logoUrl))}" alt="${escHtml(name)}" onerror="this.parentElement.innerHTML=BRAND_DEFAULT_SVG">`;
   }
   if (titleEl) titleEl.textContent = name;
   document.title = name + ' — สั่งอาหาร';
@@ -1063,9 +1119,31 @@ function formatCatHeadingHtml(catDispName) {
   if (idx > 1 && catDispName.endsWith(')') && catDispName.length > 20) {
     const main = catDispName.slice(0, idx).trim();
     const sub = catDispName.slice(idx + 1, -1).trim();
-    return `<div><div>${escHtml(main)}</div><div style="font-size:12px; font-weight:400; color:var(--text-muted); margin-top:2px; line-height:1.4;">${escHtml(sub)}</div></div>`;
+    return `<div><div>${escHtml(main)}</div><div style="font-size:14.5px; font-weight:600; color:var(--text-secondary); margin-top:3px; line-height:1.45;">${escHtml(sub)}</div></div>`;
   }
   return `<span>${escHtml(catDispName)}</span>`;
+}
+
+function getRecBadgeHtml() {
+  const style = storeConfig.recBadgeStyle || 'signature_red';
+  const customTxt = (storeConfig.recBadgeText || '').trim();
+  const defaults = {
+    signature_red: 'เมนูเด็ด',
+    gold_ribbon: 'จานเด็ด',
+    bestseller_fire: 'ขายดี',
+    chef_ivory: 'เชฟแนะนำ'
+  };
+  const label = customTxt || defaults[style] || 'เมนูเด็ด';
+  let iconSvg = '<svg viewBox="0 0 24 24" fill="#FDE047"><path d="M12 2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.3l-5.95 3.15 1.15-6.68L2.35 9.05l6.7-.97L12 2z"/></svg>';
+  if (style === 'gold_ribbon') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="#78350F"><path d="M3 18h18v2H3v-2zm0-2l2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>';
+  } else if (style === 'bestseller_fire') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="#FDE047"><path d="M13.5 2s1.5 3.2-.5 5.8c-1.3 1.7-2.8 2.3-2.8 4.4 0 1.6 1.2 2.8 2.8 2.8 1.9 0 3.2-1.7 2.8-4.1 2.5 1.6 4.2 4.3 4.2 7.1 0 4.4-3.6 8-8 8s-8-3.6-8-8c0-4.7 3.7-7.8 5.5-10.3C11 5.6 13.5 2 13.5 2z"/></svg>';
+  } else if (style === 'chef_ivory') {
+    iconSvg = '<svg viewBox="0 0 24 24" fill="#D97706"><path d="M2 20h2c.55 0 1-.45 1-1v-9c0-.55-.45-1-1-1H2v11zm19.83-7.12c.11-.25.17-.52.17-.8V11c0-1.1-.9-2-2-2h-5.5l.92-4.65c.05-.22.02-.46-.08-.66-.23-.45-.52-.86-.88-1.22L14 2 7.59 8.41C7.21 8.79 7 9.3 7 9.83v7.84C7 18.95 8.05 20 9.34 20h8.11c.7 0 1.36-.37 1.72-.97l2.66-6.15z"/></svg>';
+  }
+  const cls = style && style !== 'signature_red' ? `rec-star-badge style-${escHtml(style)}` : 'rec-star-badge';
+  return `<div class="${cls}">${iconSvg}<span class="rec-badge-txt">${escHtml(label)}</span></div>`;
 }
 
 function renderCatTabs() {
@@ -1073,9 +1151,10 @@ function renderCatTabs() {
   const cats = Object.keys(menuCategories).filter(c => getVisibleCatItems(c).length > 0);
   const recList = getRecommendedItemsList();
   const allTabs = recList.length > 0 ? ['__REC__', ...cats] : cats;
+  const starTabSvg = '<svg style="width:15px;height:15px;vertical-align:-2px;margin-right:4px;fill:#F59E0B;" viewBox="0 0 24 24"><path d="M12 2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.3l-5.95 3.15 1.15-6.68L2.35 9.05l6.7-.97L12 2z"/></svg>';
   tabsEl.innerHTML = allTabs.map(c => {
-    const label = c === '__REC__' ? 'เมนูแนะนำ' : getCatTabShortLabel(c);
-    return `<button class="cat-tab ${c === activeCat ? 'active' : ''}" data-cat="${escHtml(c)}" onclick="scrollToCat('${escHtml(c).replace(/'/g, "\\'")}')">${escHtml(label)}</button>`;
+    const inner = c === '__REC__' ? `${starTabSvg}เมนูแนะนำ` : escHtml(getCatTabShortLabel(c));
+    return `<button class="cat-tab ${c === activeCat ? 'active' : ''}" data-cat="${escHtml(c)}" onclick="scrollToCat('${escHtml(c).replace(/'/g, "\\'")}')">${inner}</button>`;
   }).join('');
 }
 
@@ -1239,7 +1318,7 @@ function renderMenuAll() {
     totalMatches += recItems.length;
     html += `<section class="cat-section" id="cat-sec-__REC__" data-cat="__REC__">
       <div class="cat-heading">
-        <span>เมนูแนะนำ</span>
+        <span style="display:inline-flex; align-items:center; gap:7px;"><svg style="width:21px;height:21px;fill:#EA580C;flex-shrink:0;" viewBox="0 0 24 24"><path d="M12 2l2.95 6.08 6.7.97-4.85 4.72 1.15 6.68L12 17.3l-5.95 3.15 1.15-6.68L2.35 9.05l6.7-.97L12 2z"/></svg><span>เมนูแนะนำ</span></span>
         <span class="cat-count">${recItems.length} รายการ</span>
       </div>
       <div class="menu-grid">`;
@@ -1252,17 +1331,17 @@ function renderMenuAll() {
       const opts = menuOptions[safeKey] || [];
       const inCartQty = getCartQtyForItem(item);
       const jsName = item.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-      html += `<div class="menu-card ${isSoldOut ? 'sold-out' : ''}" onclick="${isSoldOut ? '' : `openItemSheet('${jsName}')`}">
+      html += `<div class="menu-card is-rec ${isSoldOut ? 'sold-out' : ''}" onclick="${isSoldOut ? '' : `openItemSheet('${jsName}')`}">
         <div class="menu-thumb">
           ${imgUrl ? `<img src="${escHtml(imgUrl)}" alt="${escHtml(item)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="menu-placeholder" style="display:none;">${PLACEHOLDER_SVG}</div>`
                    : `<div class="menu-placeholder">${PLACEHOLDER_SVG}</div>`}
-          <div class="rec-star-badge">แนะนำ</div>
+          ${getRecBadgeHtml()}
           ${isSoldOut ? `<div class="sold-out-badge">หมดชั่วคราว</div>` : ''}
           ${inCartQty > 0 && !isSoldOut ? `<div class="qty-badge-card">${inCartQty}</div>` : ''}
         </div>
         <div class="menu-body">
           <div class="menu-name">${escHtml(getCustomerDisplayName(item))}</div>
-          ${getCustomerDesc(item) ? `<div style="font-size:11.5px; color:var(--text-muted); line-height:1.35; margin:-2px 0 6px;">${escHtml(getCustomerDesc(item))}</div>` : ''}
+          ${getCustomerDesc(item) ? `<div style="font-size:14px; font-weight:500; color:var(--text-secondary); line-height:1.4; margin:-2px 0 6px;">${escHtml(getCustomerDesc(item))}</div>` : ''}
           ${opts.length > 0 ? `<div class="menu-opt-hint">มีตัวเลือกเพิ่มเติม</div>` : ''}
           <div class="menu-footer">
             <div class="menu-price">${price > 0 ? '฿' + price : 'ราคาหน้าร้าน'}</div>
@@ -1369,7 +1448,7 @@ function renderMenuAll() {
             <div class="menu-thumb">
               ${sgImgUrl ? `<img src="${escHtml(sgImgUrl)}" alt="${escHtml(sg.title)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="menu-placeholder" style="display:none;">${PLACEHOLDER_SVG}</div>`
                          : `<div class="menu-placeholder">${PLACEHOLDER_SVG}</div>`}
-              <div style="position:absolute; top:8px; left:8px; background:rgba(28,25,23,0.78); color:#fff; font-size:10.5px; font-weight:600; padding:3px 8px; border-radius:6px;">เลือกได้ ${sgItems.length} แบบ</div>
+              <div style="position:absolute; top:8px; left:8px; background:rgba(20,18,16,0.84); color:#fff; font-size:12.5px; font-weight:700; padding:4px 9px; border-radius:6px;">เลือกได้ ${sgItems.length} แบบ</div>
               ${allSo ? `<div class="sold-out-badge">หมดชั่วคราว</div>` : ''}
               ${sgInCart > 0 && !allSo ? `<div class="qty-badge-card">${sgInCart}</div>` : ''}
             </div>
@@ -1395,17 +1474,18 @@ function renderMenuAll() {
       const inCartQty = getCartQtyForItem(item);
       const jsName = item.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-      html += `<div class="menu-card ${isSoldOut ? 'sold-out' : ''}" onclick="${isSoldOut ? '' : `openItemSheet('${jsName}')`}">
+      const isRec = isRecommendedItem(item);
+      html += `<div class="menu-card ${isRec ? 'is-rec' : ''} ${isSoldOut ? 'sold-out' : ''}" onclick="${isSoldOut ? '' : `openItemSheet('${jsName}')`}">
         <div class="menu-thumb">
           ${imgUrl ? `<img src="${escHtml(imgUrl)}" alt="${escHtml(item)}" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="menu-placeholder" style="display:none;">${PLACEHOLDER_SVG}</div>`
                    : `<div class="menu-placeholder">${PLACEHOLDER_SVG}</div>`}
-          ${isRecommendedItem(item) ? `<div class="rec-star-badge">แนะนำ</div>` : ''}
+          ${isRec ? getRecBadgeHtml() : ''}
           ${isSoldOut ? `<div class="sold-out-badge">หมดชั่วคราว</div>` : ''}
           ${inCartQty > 0 && !isSoldOut ? `<div class="qty-badge-card">${inCartQty}</div>` : ''}
         </div>
         <div class="menu-body">
           <div class="menu-name">${escHtml(getCustomerDisplayName(item))}</div>
-          ${getCustomerDesc(item) ? `<div style="font-size:11.5px; color:var(--text-muted); line-height:1.35; margin:-2px 0 6px;">${escHtml(getCustomerDesc(item))}</div>` : ''}
+          ${getCustomerDesc(item) ? `<div style="font-size:14px; font-weight:500; color:var(--text-secondary); line-height:1.4; margin:-2px 0 6px;">${escHtml(getCustomerDesc(item))}</div>` : ''}
           ${opts.length > 0 ? `<div class="menu-opt-hint">มีตัวเลือกเพิ่มเติม</div>` : ''}
           <div class="menu-footer">
             <div class="menu-price">${price > 0 ? '฿' + price : 'ราคาหน้าร้าน'}</div>
@@ -1510,7 +1590,7 @@ function renderItemSheetBody(preserveNote) {
     bodyHtml += `<img src="${escHtml(imgUrl)}" class="item-hero-img" alt="${escHtml(dispName)}">`;
   }
   if (dispDesc) {
-    bodyHtml += `<div style="font-size:13px; color:var(--text-muted); background:var(--surface-soft); padding:8px 11px; border-radius:10px; margin-bottom:10px; line-height:1.45;">${escHtml(dispDesc)}</div>`;
+    bodyHtml += `<div style="font-size:15px; font-weight:500; color:var(--text-secondary); background:var(--surface-soft); padding:10px 13px; border-radius:10px; margin-bottom:12px; line-height:1.5;">${escHtml(dispDesc)}</div>`;
   }
 
   const activeGroupItems = sheetSubGroup ? sheetSubGroup.items : (sheetGroupCat ? getVisibleCatItems(sheetGroupCat) : null);
@@ -1529,13 +1609,13 @@ function renderItemSheetBody(preserveNote) {
       const label = shortVariantLabel(gItem, stripRef, groupTitle);
       bodyHtml += `<button type="button" class="variant-chip ${isSel ? 'selected' : ''} ${so ? 'is-soldout' : ''}" ${so ? 'disabled' : `onclick="selectGroupVariant('${jsG}')"`}>
         <span>${escHtml(label)}</span>
-        ${gPrice > 0 ? `<span style="font-size:12px; opacity:0.85;">฿${gPrice}</span>` : ''}
-        ${so ? `<span style="font-size:11px;">(หมด)</span>` : ''}
+        ${gPrice > 0 ? `<span style="font-size:14.5px; font-weight:700; opacity:0.9;">฿${gPrice}</span>` : ''}
+        ${so ? `<span style="font-size:13.5px; font-weight:700;">(หมด)</span>` : ''}
       </button>`;
     });
     bodyHtml += `</div></div>`;
   } else {
-    bodyHtml += `<div style="font-size:15px; font-weight:600; color:var(--primary-dark);">ราคาเริ่มต้น: ${price > 0 ? '฿' + price : 'ราคาหน้าร้าน'}</div>`;
+    bodyHtml += `<div style="font-size:20px; font-weight:700; color:var(--primary-dark); font-variant-numeric:tabular-nums;">${price > 0 ? '฿' + price : 'ราคาหน้าร้าน'}</div>`;
   }
 
   opts.forEach((grp, gIdx) => {
@@ -1763,7 +1843,7 @@ function renderCartModal() {
     total += sub;
     html += `<div class="cart-row" style="${isSo ? 'background:#fff1f1; padding:10px; border-radius:10px; margin-bottom:6px;' : ''}">
       <div style="flex:1; min-width:0;">
-        <div class="cart-row-name">${escHtml(getCustomerDisplayName(c.item))} ${isSo ? '<span style="color:var(--danger); font-size:11px; font-weight:700;">(หมดชั่วคราวแล้ว)</span>' : ''}</div>
+        <div class="cart-row-name">${escHtml(getCustomerDisplayName(c.item))} ${isSo ? '<span style="color:var(--danger); font-size:13.5px; font-weight:700;">(หมดชั่วคราวแล้ว)</span>' : ''}</div>
         ${c.comment ? `<div class="cart-row-cmt">หมายเหตุ: ${escHtml(c.comment)}</div>` : ''}
         <div class="cart-row-price">${unit > 0 ? '฿' + sub.toLocaleString() : 'ราคาหน้าร้าน'}</div>
       </div>
@@ -1945,29 +2025,29 @@ function renderTracker() {
   let html = '';
   if (totalItemsCount > 0) {
     html += `<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px;">
-      <div style="background:var(--surface-soft); border-radius:10px; padding:9px 8px; text-align:center;">
-        <div style="font-size:11px; color:var(--text-muted);">สั่งแล้วทั้งหมด</div>
-        <div style="font-size:18px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${totalItemsCount} <span style="font-size:11px; font-weight:500;">จาน</span></div>
+      <div style="background:var(--surface-soft); border-radius:10px; padding:10px 8px; text-align:center;">
+        <div style="font-size:13px; font-weight:600; color:var(--text-secondary);">สั่งแล้วทั้งหมด</div>
+        <div style="font-size:21px; font-weight:700; color:var(--text); font-variant-numeric:tabular-nums;">${totalItemsCount} <span style="font-size:13px; font-weight:600;">จาน</span></div>
       </div>
-      <div style="background:var(--info-light); border-radius:10px; padding:9px 8px; text-align:center;">
-        <div style="font-size:11px; color:var(--info);">อยู่ในคิว</div>
-        <div style="font-size:18px; font-weight:700; color:var(--info); font-variant-numeric:tabular-nums;">${queueCount} <span style="font-size:11px; font-weight:500;">จาน</span></div>
+      <div style="background:var(--info-light); border-radius:10px; padding:10px 8px; text-align:center;">
+        <div style="font-size:13px; font-weight:600; color:var(--info);">อยู่ในคิว</div>
+        <div style="font-size:21px; font-weight:700; color:var(--info); font-variant-numeric:tabular-nums;">${queueCount} <span style="font-size:13px; font-weight:600;">จาน</span></div>
       </div>
-      <div style="background:var(--accent-light); border-radius:10px; padding:9px 8px; text-align:center;">
-        <div style="font-size:11px; color:var(--accent);">เสิร์ฟแล้ว</div>
-        <div style="font-size:18px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums;">${servedCount} <span style="font-size:11px; font-weight:500;">จาน</span></div>
+      <div style="background:var(--accent-light); border-radius:10px; padding:10px 8px; text-align:center;">
+        <div style="font-size:13px; font-weight:600; color:var(--accent);">เสิร์ฟแล้ว</div>
+        <div style="font-size:21px; font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums;">${servedCount} <span style="font-size:13px; font-weight:600;">จาน</span></div>
       </div>
     </div>`;
 
     if (queueHtml) {
       html += `<div style="margin-bottom:14px;">
-        <div style="font-size:12.5px; font-weight:700; color:var(--info); background:var(--info-light); padding:6px 10px; border-radius:8px; margin-bottom:4px;">อยู่ในคิว / กำลังทำ (${queueCount} จาน)</div>
+        <div style="font-size:14.5px; font-weight:700; color:var(--info); background:var(--info-light); padding:8px 12px; border-radius:8px; margin-bottom:4px;">อยู่ในคิว / กำลังทำ (${queueCount} จาน)</div>
         ${queueHtml}
       </div>`;
     }
     if (servedHtml) {
       html += `<div>
-        <div style="font-size:12.5px; font-weight:700; color:var(--accent); background:var(--accent-light); padding:6px 10px; border-radius:8px; margin-bottom:4px;">เสิร์ฟเรียบร้อยแล้ว (${servedCount} จาน)</div>
+        <div style="font-size:14.5px; font-weight:700; color:var(--accent); background:var(--accent-light); padding:8px 12px; border-radius:8px; margin-bottom:4px;">เสิร์ฟเรียบร้อยแล้ว (${servedCount} จาน)</div>
         ${servedHtml}
       </div>`;
     }
@@ -2131,7 +2211,8 @@ function renderWelcomeSlide() {
       html += `<div class="welcome-rec-item">
         <div class="welcome-rec-thumb">
           ${imgUrl ? `<img src="${escHtml(imgUrl)}" alt="${escHtml(item)}">` : `<div class="menu-placeholder">${PLACEHOLDER_SVG}</div>`}
-          ${inCart > 0 ? `<div class="qty-badge-card" style="top:6px; right:6px; font-size:11px; min-width:20px; height:20px;">${inCart}</div>` : ''}
+          ${getRecBadgeHtml()}
+          ${inCart > 0 ? `<div class="qty-badge-card" style="top:6px; right:6px; font-size:13px; min-width:24px; height:24px;">${inCart}</div>` : ''}
         </div>
         <div class="welcome-rec-info">
           <div class="welcome-rec-name">${escHtml(getCustomerDisplayName(item))}</div>
