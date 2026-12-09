@@ -571,12 +571,39 @@ button, input, select, textarea { font-family: inherit; }
       <!-- 1. Store Branding & Top Banner -->
       <div style="margin-bottom:18px;">
         <div style="font-weight:700; font-size:14.5px; margin-bottom:10px;">🏪 ชื่อร้าน & แถบข้อความหน้าร้าน (หน้าลูกค้า)</div>
-        <div style="display:flex; gap:8px; margin-bottom:8px;">
-          <input id="setShopEmoji" class="text-input" style="width:58px; text-align:center; font-size:20px; padding:6px;" type="text" maxlength="4" placeholder="🍽️" title="ไอคอนร้าน">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+          <img src="images/shop-logo.png" alt="โลโก้ร้าน" style="width:42px; height:42px; border-radius:50%; border:1.5px solid var(--border); object-fit:contain; background:#fff; padding:2px; flex-shrink:0;">
+          <input id="setShopEmoji" type="hidden" value="">
           <input id="setShopName" class="text-input" style="flex:1;" type="text" placeholder="ชื่อร้าน เช่น ร้านอาหารแวะต๊ะ">
         </div>
         <label class="field-label">แถบข้อความประกาศด้านบนหน้าเมนู (เว้นว่าง = ไม่แสดง)</label>
         <input id="setBannerText" class="text-input" type="text" maxlength="160" placeholder="เช่น ยินดีต้อนรับครับ • ช่วงคนเยอะอาจรออาหาร 15-20 นาที ขอบคุณครับ">
+
+        <div style="margin-top:14px; background:#FFFDF9; border:1px solid var(--border); border-radius:12px; padding:12px;">
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:4px;">🏷️ รูปแบบป้าย "เมนูแนะนำ" บนรูปอาหาร (เลือกได้ 4 สไตล์)</div>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">แตะเลือกดีไซน์ที่ชอบ และเปลี่ยนข้อความบนป้ายเองได้ทันที</div>
+          <input type="hidden" id="setRecBadgeStyle" value="signature_red">
+          <div id="recBadgeStyleGrid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:10px;">
+            <button type="button" class="rec-style-opt" data-style="signature_red" onclick="selectRecBadgeStyle('signature_red')" style="border:2px solid var(--primary); background:#FFF7ED; border-radius:10px; padding:10px 8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:7px;">
+              <span style="display:inline-flex; align-items:center; gap:5px; align-self:flex-start; font-size:12.5px; font-weight:700; padding:5px 10px 5px 8px; border-radius:999px; background:linear-gradient(135deg,#DC2626 0%,#EA580C 60%,#D97706 100%); color:#fff; border:1.5px solid #fff; box-shadow:0 3px 8px rgba(185,28,28,0.38);">★ <span class="rec-preview-txt" data-default="เมนูเด็ด">เมนูเด็ด</span></span>
+              <span style="font-size:11.5px; font-weight:600; color:var(--text);">1. แดง-ส้มเมนูเด็ด (แนะนำ)</span>
+            </button>
+            <button type="button" class="rec-style-opt" data-style="gold_ribbon" onclick="selectRecBadgeStyle('gold_ribbon')" style="border:1.5px solid var(--border); background:#fff; border-radius:10px; padding:10px 8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:7px;">
+              <span style="display:inline-flex; align-items:center; gap:5px; align-self:flex-start; font-size:12.5px; font-weight:700; padding:5px 11px 5px 8px; border-radius:0 0 12px 0; background:linear-gradient(135deg,#FEF08A 0%,#FBBF24 45%,#D97706 100%); color:#451A03; box-shadow:0 3px 8px rgba(180,83,9,0.3);">👑 <span class="rec-preview-txt" data-default="จานเด็ด">จานเด็ด</span></span>
+              <span style="font-size:11.5px; font-weight:600; color:var(--text);">2. ริบบิ้นทองคาดมุม</span>
+            </button>
+            <button type="button" class="rec-style-opt" data-style="bestseller_fire" onclick="selectRecBadgeStyle('bestseller_fire')" style="border:1.5px solid var(--border); background:#fff; border-radius:10px; padding:10px 8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:7px;">
+              <span style="display:inline-flex; align-items:center; gap:5px; align-self:flex-start; font-size:12.5px; font-weight:700; padding:5px 10px 5px 8px; border-radius:8px 14px 14px 3px; background:linear-gradient(135deg,#991B1B 0%,#DC2626 52%,#F97316 100%); color:#fff; border:1.5px solid #FDE047; box-shadow:0 3px 8px rgba(153,27,27,0.38);">🔥 <span class="rec-preview-txt" data-default="ขายดี">ขายดี</span></span>
+              <span style="font-size:11.5px; font-weight:600; color:var(--text);">3. ป้ายไฟขายดีขอบทอง</span>
+            </button>
+            <button type="button" class="rec-style-opt" data-style="chef_ivory" onclick="selectRecBadgeStyle('chef_ivory')" style="border:1.5px solid var(--border); background:#fff; border-radius:10px; padding:10px 8px; cursor:pointer; text-align:left; display:flex; flex-direction:column; gap:7px;">
+              <span style="display:inline-flex; align-items:center; gap:5px; align-self:flex-start; font-size:12.5px; font-weight:700; padding:5px 10px 5px 8px; border-radius:999px; background:#FFFBEB; color:#B91C1C; border:2px solid #F59E0B; box-shadow:0 3px 8px rgba(0,0,0,0.18);">👍 <span class="rec-preview-txt" data-default="เชฟแนะนำ">เชฟแนะนำ</span></span>
+              <span style="font-size:11.5px; font-weight:600; color:var(--text);">4. ป้ายครีมขอบทอง เชฟแนะนำ</span>
+            </button>
+          </div>
+          <label class="field-label">ข้อความบนป้าย (เว้นว่าง = ใช้คำอัตโนมัติตามสไตล์ด้านบน)</label>
+          <input id="setRecBadgeText" class="text-input" type="text" maxlength="18" placeholder="เช่น เมนูเด็ด, จานเด็ด, ขายดี, เชฟแนะนำ, ห้ามพลาด!" oninput="updateRecBadgePreviewText()">
+        </div>
       </div>
 
       <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
@@ -2230,11 +2257,31 @@ async function handleWelcomeSlideImgUpload(idx, ev) {
   }
 }
 
+function selectRecBadgeStyle(style) {
+  const s = style || 'signature_red';
+  const inp = document.getElementById('setRecBadgeStyle');
+  if (inp) inp.value = s;
+  document.querySelectorAll('#recBadgeStyleGrid .rec-style-opt').forEach(btn => {
+    const active = btn.getAttribute('data-style') === s;
+    btn.style.border = active ? '2px solid var(--primary)' : '1.5px solid var(--border)';
+    btn.style.background = active ? '#FFF7ED' : '#fff';
+  });
+}
+
+function updateRecBadgePreviewText() {
+  const custom = (document.getElementById('setRecBadgeText').value || '').trim();
+  document.querySelectorAll('#recBadgeStyleGrid .rec-preview-txt').forEach(sp => {
+    sp.textContent = custom || sp.getAttribute('data-default') || 'เมนูเด็ด';
+  });
+}
+
 function saveStoreAndWelcomeConfig() {
   const payload = {
     shopName: document.getElementById('setShopName').value.trim() || 'สมุดเมนูออนไลน์',
     shopEmoji: document.getElementById('setShopEmoji').value.trim() || '🍽️',
     bannerText: document.getElementById('setBannerText').value.trim(),
+    recBadgeStyle: (document.getElementById('setRecBadgeStyle').value || 'signature_red').trim(),
+    recBadgeText: (document.getElementById('setRecBadgeText').value || '').trim(),
     welcomeEnabled: document.getElementById('setWelcomeEnabled').checked,
     showRecommendedSlide: document.getElementById('setShowRecSlide').checked,
     slides: welcomeSlidesDraft.map(s => ({
@@ -2257,6 +2304,9 @@ function openSettingsModal() {
   document.getElementById('setShopName').value = storeConfig.shopName || 'สมุดเมนูออนไลน์';
   document.getElementById('setShopEmoji').value = storeConfig.shopEmoji || '🍽️';
   document.getElementById('setBannerText').value = storeConfig.bannerText || '';
+  document.getElementById('setRecBadgeText').value = storeConfig.recBadgeText || '';
+  selectRecBadgeStyle(storeConfig.recBadgeStyle || 'signature_red');
+  updateRecBadgePreviewText();
   document.getElementById('setWelcomeEnabled').checked = storeConfig.welcomeEnabled !== false;
   document.getElementById('setShowRecSlide').checked = storeConfig.showRecommendedSlide !== false;
   const rawSlides = storeConfig.slides;
